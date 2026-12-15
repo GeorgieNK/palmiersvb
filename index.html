@@ -13,13 +13,17 @@
     <h1>PALMIERS VOLLEY-BALL ACADÉMIE</h1>
     <p>« Une formation de qualité pour des hommes intègres » — Tournoi du 20 Septembre</p>
   </div>
-  <div class="coach-title">Coach Didier MOAHA</div>
+  <div class="header-right">
+    <div class="coach-title">Coach Didier MOAHA</div>
+    <div id="syncStatus" class="sync-badge sync-loading">⏳ Chargement en ligne...</div>
+  </div>
 </header>
 
 <div class="toolbar">
   <input type="text" id="searchInput" class="search-box" placeholder="Rechercher un athlète par nom, catégorie ou téléphone..." oninput="renderAll()">
   <div class="btn-group">
     <button class="btn-gold" onclick="addNewPlayer()">+ Ajouter un joueur</button>
+    <button class="btn-outline" onclick="refreshFromCloud()">🔄 Actualiser</button>
     <button class="btn-primary" onclick="exportBackup()">Sauvegarder (Fichier)</button>
     <button class="btn-outline" onclick="document.getElementById('importFile').click()">Charger une sauvegarde</button>
     <input type="file" id="importFile" accept=".json" onchange="importBackup(event)">
@@ -43,12 +47,12 @@
     <div class="modal-body">
       <div class="preview-box" id="previewBox"></div>
       <div class="modal-actions">
-        <label class="btn-primary file-label">
+        <label class="btn-primary file-label" id="uploadLabel">
           📷 Insérer / Remplacer l'image
           <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(event)">
         </label>
         <button class="btn-danger" id="deleteImgBtn" onclick="removeImage()" style="display:none;">Supprimer l'image (Remettre à Non)</button>
-        <button class="btn-outline" onclick="closeModal()">Fermer</button>
+        <button class="btn-outline" id="closeModalBtn" onclick="closeModal()">Fermer</button>
       </div>
     </div>
   </div>

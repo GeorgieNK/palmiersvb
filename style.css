@@ -47,9 +47,40 @@ header p {
   font-style: italic;
 }
 
+.header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
 .coach-title {
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+.sync-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0;
+}
+
+.sync-badge.sync-ok {
+  background: rgba(16, 185, 129, 0.22);
+  color: #a7f3d0;
+}
+
+.sync-badge.sync-loading {
+  background: rgba(212, 175, 55, 0.24);
+  color: #fde68a;
+}
+
+.sync-badge.sync-error {
+  background: rgba(239, 68, 68, 0.28);
+  color: #fecaca;
 }
 
 .toolbar {
@@ -93,6 +124,13 @@ button,
 button:hover,
 .file-label:hover {
   opacity: 0.9;
+}
+
+button:disabled,
+.file-label.disabled {
+  opacity: 0.55;
+  pointer-events: none;
+  cursor: not-allowed;
 }
 
 .btn-primary {
@@ -323,7 +361,8 @@ input[type="file"] {
 
 @media print {
   .toolbar,
-  .btn-group {
+  .btn-group,
+  .sync-badge {
     display: none !important;
   }
   body {
