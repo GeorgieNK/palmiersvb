@@ -5,7 +5,14 @@ import {
   saveAthletes,
   updateAthletes,
   isValidDocPath,
+  deleteDocIfBlob,
 } from './_lib/storage.js';
+
+function renumberCategory(cat) {
+  cat.players.forEach((p, i) => {
+    p.num = String(i + 1);
+  });
+}
 
 function jsonResponse(body, status = 200) {
   return Response.json(body, {
@@ -139,6 +146,128 @@ export async function POST(request) {
     console.error('POST /api/athletes failed:', err);
     metric('athletes.mutated', 1, { action, outcome: 'error' });
     return jsonResponse({ error: 'Erreur lors de la sauvegarde en ligne.' }, 500);
+  } finally {
+    metric('athletes.mutate_duration_ms', performance.now() - startedAt, { action });
+  }
+}
+
+export async function PATCH(request) {
+  const startedAt = performance.now();
+  const action = 'updatePlayer';
+
+  try {
+    const body = await request.json();
+    const catIdx = Number(body?.catIdx);
+    const playerIdx = Number(body?.playerIdx);
+    const newCatIdx = body?.newCatIdx !== undefined ? Number(body.newCatIdx) : catIdx;
+    const nom = typeof body?.nom === 'string' ? body.nom.trim() : '';
+    const dob = typeof body?.dob === 'string' ? body.dob.trim() : '';
+    const telP = typeof body?.telP === 'string' ? body.telP.trim() : '';
+    const telE = typeof body?.telE === 'string' ? body.telE.trim() : '';
+
+    if (
+      !Number.isInteger(catIdx) ||
+      catIdx < 0 ||
+      !Number.isInteger(playerIdx) ||
+      playerIdx < 0 ||
+      !Number.isInteger(newCatIdx) ||
+      newCatIdx < 0 ||
+      !nom
+    ) {
+      metric('athletes.mutated', 1, { action, outcome: 'invalid' });
+      return jsonResponse({ error: 'Données invalides (le nom est requis).' }, 400);
+    }
+
+    const { data, meta } = await updateAthletes((draft) => {
+      if (catIdx >= draft.length || newCatIdx >= draft.length) {
+        throw new Error('INVALID_CATEGORY');
+      }
+      const player = draft[catIdx]?.players?.[playerIdx];
+      if (!player) {
+        throw new Error('PLAYER_NOT_FOUND');
+      }
+
+      player.nom = nom;
+      player.dob = dob;
+      player.telP = telP;
+      player.telE = telE;
+
+      if (newCatIdx !== catIdx) {
+        const [moved] = draft[catIdx].players.splice(playerIdx, 1);
+        draft[newCatIdx].players.push(moved);
+        renumberCategory(draft[catIdx]);
+        renumberCategory(draft[newCatIdx]);
+        return {
+          catIdx: newCatIdx,
+          playerIdx: draft[newCatIdx].players.length - 1,
+        };
+      }
+
+      return { catIdx, playerIdx };
+    });
+
+    metric('athletes.mutated', 1, { action, outcome: 'success' });
+    return jsonResponse({ data, catIdx: meta.catIdx, playerIdx: meta.playerIdx });
+  } catch (err) {
+    if (err?.message === 'INVALID_CATEGORY') {
+      metric('athletes.mutated', 1, { action, outcome: 'invalid' });
+      return jsonResponse({ error: 'Catégorie introuvable.' }, 400);
+    }
+    if (err?.message === 'PLAYER_NOT_FOUND') {
+      metric('athletes.mutated', 1, { action, outcome: 'not_found' });
+      return jsonResponse({ error: 'Athlète introuvable.' }, 404);
+    }
+    console.error('PATCH /api/athletes failed:', err);
+    metric('athletes.mutated', 1, { action, outcome: 'error' });
+    return jsonResponse({ error: 'Erreur lors de la modification en ligne.' }, 500);
+  } finally {
+    metric('athletes.mutate_duration_ms', performance.now() - startedAt, { action });
+  }
+}
+
+export async function DELETE(request) {
+  const startedAt = performance.now();
+  const action = 'deletePlayer';
+
+  try {
+    const body = await request.json();
+    const catIdx = Number(body?.catIdx);
+    const playerIdx = Number(body?.playerIdx);
+
+    if (
+      !Number.isInteger(catIdx) ||
+      catIdx < 0 ||
+      !Number.isInteger(playerIdx) ||
+      playerIdx < 0
+    ) {
+      metric('athletes.mutated', 1, { action, outcome: 'invalid' });
+      return jsonResponse({ error: 'Paramètres invalides.' }, 400);
+    }
+
+    const { data, meta } = await updateAthletes((draft) => {
+      const cat = draft[catIdx];
+      const player = cat?.players?.[playerIdx];
+      if (!player) {
+        throw new Error('PLAYER_NOT_FOUND');
+      }
+      const [removed] = cat.players.splice(playerIdx, 1);
+      renumberCategory(cat);
+      return { photoImg: removed.photoImg, acteImg: removed.acteImg };
+    });
+
+    if (meta?.photoImg) await deleteDocIfBlob(meta.photoImg);
+    if (meta?.acteImg) await deleteDocIfBlob(meta.acteImg);
+
+    metric('athletes.mutated', 1, { action, outcome: 'success' });
+    return jsonResponse({ data });
+  } catch (err) {
+    if (err?.message === 'PLAYER_NOT_FOUND') {
+      metric('athletes.mutated', 1, { action, outcome: 'not_found' });
+      return jsonResponse({ error: 'Athlète introuvable.' }, 404);
+    }
+    console.error('DELETE /api/athletes failed:', err);
+    metric('athletes.mutated', 1, { action, outcome: 'error' });
+    return jsonResponse({ error: 'Erreur lors de la suppression en ligne.' }, 500);
   } finally {
     metric('athletes.mutate_duration_ms', performance.now() - startedAt, { action });
   }

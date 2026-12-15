@@ -1,5 +1,7 @@
 let appData = [];
 let currentTarget = null;
+let currentProfile = null; // { catIdx, playerIdx, mode: 'view' | 'edit' }
+let selectedCategory = "all";
 let isBusy = false;
 
 function setSyncStatus(state, text) {
@@ -19,7 +21,7 @@ function setModalBusy(busy, message) {
   if (closeBtn) closeBtn.disabled = busy;
   if (busy && message) {
     document.getElementById("previewBox").innerHTML = `
-      <p style="color:#0b2239; font-weight:600; margin:0;">${escapeHtml(message)}</p>
+      <p style="color:#092344; font-weight:600; margin:0;">${escapeHtml(message)}</p>
     `;
   }
 }
@@ -29,6 +31,41 @@ function getDocUrl(value) {
   if (value.startsWith("data:image/")) return value;
   return `/api/doc?path=${encodeURIComponent(value)}`;
 }
+
+function getInitials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function estimateAge(dobStr) {
+  if (!dobStr) return null;
+  const yearMatch = String(dobStr).match(/\b(19|20)\d{2}\b/);
+  if (!yearMatch) return null;
+  const birthYear = parseInt(yearMatch[0], 10);
+  const currentYear = new Date().getFullYear();
+  const age = currentYear - birthYear;
+  return age >= 2 && age <= 45 ? age : null;
+}
+
+function handleBackdropClick(event, modalId) {
+  if (event.target.id !== modalId) return;
+  if (modalId === "docModal") closeModal();
+  else if (modalId === "playerModal") closePlayerModal();
+  else if (modalId === "addPlayerModal") closeAddPlayerModal();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || isBusy) return;
+  if (document.getElementById("docModal").classList.contains("open")) {
+    closeModal();
+  } else if (document.getElementById("playerModal").classList.contains("open")) {
+    closePlayerModal();
+  } else if (document.getElementById("addPlayerModal").classList.contains("open")) {
+    closeAddPlayerModal();
+  }
+});
 
 async function loadData() {
   setSyncStatus("loading", "⏳ Chargement en ligne...");
@@ -44,8 +81,8 @@ async function loadData() {
     console.error("Erreur de chargement:", err);
     setSyncStatus("error", "⚠️ Erreur de connexion");
     document.getElementById("tablesContainer").innerHTML = `
-      <div class="cat-section" style="padding:20px; text-align:center;">
-        <p style="color:#9b1c1c; font-weight:600; margin:0 0 10px;">
+      <div class="cat-section" style="padding:24px; text-align:center;">
+        <p style="color:#c0392b; font-weight:600; margin:0 0 12px;">
           Impossible de charger les données en ligne.
         </p>
         <button class="btn-primary" onclick="refreshFromCloud()">Réessayer</button>
@@ -61,78 +98,143 @@ async function refreshFromCloud() {
   }
 }
 
+function selectCategory(catId) {
+  selectedCategory = catId;
+  renderAll();
+}
+
+function renderCategoryTabs() {
+  const tabsEl = document.getElementById("catTabs");
+  if (!tabsEl) return;
+
+  const totalCount = appData.reduce((sum, c) => sum + c.players.length, 0);
+  let html = `
+    <button class="cat-tab ${selectedCategory === "all" ? "active" : ""}" onclick="selectCategory('all')">
+      Toutes (${totalCount})
+    </button>
+  `;
+  appData.forEach((cat) => {
+    html += `
+      <button class="cat-tab ${selectedCategory === cat.id ? "active" : ""}" onclick="selectCategory('${escapeHtml(cat.id)}')">
+        ${escapeHtml(cat.title.replace(/^Catégories?\s+/i, ""))} (${cat.players.length})
+      </button>
+    `;
+  });
+  tabsEl.innerHTML = html;
+}
+
 function renderAll() {
+  renderCategoryTabs();
+
   const query = document.getElementById("searchInput").value.trim().toLowerCase();
   const container = document.getElementById("tablesContainer");
   container.innerHTML = "";
 
   let totalPlayers = 0, totalPhotos = 0, totalActes = 0;
 
-  appData.forEach((cat, catIdx) => {
-    const filtered = cat.players
-      .map((p, idx) => ({ ...p, origIdx: idx }))
-      .filter(p =>
-        !query ||
-        p.nom.toLowerCase().includes(query) ||
-        cat.title.toLowerCase().includes(query) ||
-        (p.telP && p.telP.includes(query)) ||
-        (p.telE && p.telE.includes(query))
-      );
-
-    cat.players.forEach(p => {
+  appData.forEach((cat) => {
+    cat.players.forEach((p) => {
       totalPlayers++;
       if (p.photoImg) totalPhotos++;
       if (p.acteImg) totalActes++;
     });
+  });
+
+  let visibleSections = 0;
+
+  appData.forEach((cat, catIdx) => {
+    if (selectedCategory !== "all" && cat.id !== selectedCategory) return;
+
+    const filtered = cat.players
+      .map((p, idx) => ({ ...p, origIdx: idx }))
+      .filter((p) =>
+        !query ||
+        p.nom.toLowerCase().includes(query) ||
+        cat.title.toLowerCase().includes(query) ||
+        (p.dob && p.dob.toLowerCase().includes(query)) ||
+        (p.telP && p.telP.includes(query)) ||
+        (p.telE && p.telE.includes(query))
+      );
 
     if (filtered.length === 0 && query) return;
+    visibleSections++;
 
     const section = document.createElement("div");
     section.className = "cat-section";
 
-    let rowsHtml = filtered.map(p => {
+    let rowsHtml = filtered.map((p) => {
       const hasPhoto = Boolean(p.photoImg);
       const hasActe = Boolean(p.acteImg);
+      const photoUrl = getDocUrl(p.photoImg);
+      const avatarContent = photoUrl
+        ? `<img src="${photoUrl}" alt="" loading="lazy">`
+        : escapeHtml(getInitials(p.nom));
+
       return `
         <tr>
-          <td class="center"><strong>${escapeHtml(p.num)}</strong></td>
-          <td><strong>${escapeHtml(p.nom)}</strong></td>
-          <td>${escapeHtml(p.dob || "")}</td>
-          <td>${escapeHtml(p.telP || "")}</td>
-          <td>${escapeHtml(p.telE || "")}</td>
+          <td class="center"><span class="num-badge">${escapeHtml(p.num)}</span></td>
+          <td>
+            <button type="button" class="player-name-btn"
+                    onclick="openPlayerModal(${catIdx}, ${p.origIdx}, 'view')"
+                    title="Cliquer pour afficher la fiche de ${escapeHtml(p.nom)}">
+              <span class="mini-avatar">${avatarContent}</span>
+              <span class="player-name-text">${escapeHtml(p.nom)}</span>
+            </button>
+          </td>
+          <td>${p.dob ? escapeHtml(p.dob) : '<span class="muted-cell">—</span>'}</td>
+          <td>${p.telP ? escapeHtml(p.telP) : '<span class="muted-cell">—</span>'}</td>
+          <td>${p.telE ? escapeHtml(p.telE) : '<span class="muted-cell">—</span>'}</td>
           <td class="center">
-            <span class="status-pill ${hasPhoto ? 'status-oui' : 'status-non'}"
+            <span class="status-pill ${hasPhoto ? "status-oui" : "status-non"}"
                   onclick="openDocModal(${catIdx}, ${p.origIdx}, 'photoImg')"
                   title="Cliquer pour voir ou ajouter la photo">
-              ${hasPhoto ? 'Oui (Voir)' : 'Non'}
+              ${hasPhoto ? "✓ Oui" : "Non"}
             </span>
           </td>
           <td class="center">
-            <span class="status-pill ${hasActe ? 'status-oui' : 'status-non'}"
+            <span class="status-pill ${hasActe ? "status-oui" : "status-non"}"
                   onclick="openDocModal(${catIdx}, ${p.origIdx}, 'acteImg')"
                   title="Cliquer pour voir ou ajouter l'acte de naissance">
-              ${hasActe ? 'Oui (Voir)' : 'Non'}
+              ${hasActe ? "✓ Oui" : "Non"}
             </span>
+          </td>
+          <td class="center actions-col">
+            <div class="row-actions">
+              <button type="button" class="icon-btn"
+                      onclick="openPlayerModal(${catIdx}, ${p.origIdx}, 'edit')"
+                      title="Modifier ${escapeHtml(p.nom)}" aria-label="Modifier">✏️</button>
+              <button type="button" class="icon-btn icon-danger"
+                      onclick="confirmDeletePlayer(${catIdx}, ${p.origIdx})"
+                      title="Supprimer ${escapeHtml(p.nom)}" aria-label="Supprimer">🗑️</button>
+            </div>
           </td>
         </tr>
       `;
     }).join("");
 
+    if (!rowsHtml) {
+      rowsHtml = `<tr><td colspan="8" class="center muted-cell" style="padding:20px;">Aucun athlète dans cette catégorie.</td></tr>`;
+    }
+
     section.innerHTML = `
       <div class="cat-header">
-        <h2>${escapeHtml(cat.title)} (${filtered.length} athlète${filtered.length > 1 ? 's' : ''})</h2>
+        <h2>
+          <span>🏐 ${escapeHtml(cat.title)}</span>
+          <span class="cat-count">${filtered.length} athlète${filtered.length > 1 ? "s" : ""}</span>
+        </h2>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th class="center" style="width:55px;">N°</th>
+              <th class="center" style="width:56px;">N°</th>
               <th>NOMS ET PRÉNOMS</th>
               <th>DATE DE NAISSANCE</th>
               <th>N° TÉL PARENT</th>
               <th>N° TÉL ENFANT</th>
               <th class="center">PHOTO</th>
               <th class="center">ACTE DE NAISSANCE</th>
+              <th class="center actions-col" style="width:94px;">ACTIONS</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -142,14 +244,360 @@ function renderAll() {
     container.appendChild(section);
   });
 
+  if (visibleSections === 0 && query) {
+    container.innerHTML = `
+      <div class="cat-section" style="padding:28px; text-align:center;">
+        <p style="margin:0; color:#4b5e77; font-weight:600;">Aucun athlète trouvé pour « ${escapeHtml(query)} ».</p>
+      </div>
+    `;
+  }
+
+  const photoPct = totalPlayers ? Math.round((totalPhotos / totalPlayers) * 100) : 0;
+  const actePct = totalPlayers ? Math.round((totalActes / totalPlayers) * 100) : 0;
+
   document.getElementById("statsBar").innerHTML = `
-    <div class="stat-item">Total inscrits : <strong>${totalPlayers}</strong></div>
-    <div class="stat-item">Photos reçues : <strong>${totalPhotos} / ${totalPlayers}</strong></div>
-    <div class="stat-item">Actes de naissance reçus : <strong>${totalActes} / ${totalPlayers}</strong></div>
-    <div style="margin-left:auto; color:#4b5563; font-size:0.84rem;">💡 Cliquez sur <strong>Non</strong> ou <strong>Oui (Voir)</strong> dans une case pour insérer ou afficher l'image (sauvegardé en ligne).</div>
+    <div class="stat-card stat-blue">
+      <div class="stat-top">
+        <span class="stat-label">Total inscrits</span>
+        <span class="stat-icon">🏐</span>
+      </div>
+      <div class="stat-value">${totalPlayers}</div>
+      <div class="stat-sub">${appData.length} catégories actives</div>
+      <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+    </div>
+    <div class="stat-card stat-gold">
+      <div class="stat-top">
+        <span class="stat-label">Photos reçues</span>
+        <span class="stat-icon">📷</span>
+      </div>
+      <div class="stat-value">${totalPhotos} <span class="stat-sub">/ ${totalPlayers} (${photoPct}%)</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${photoPct}%;"></div></div>
+    </div>
+    <div class="stat-card stat-palm">
+      <div class="stat-top">
+        <span class="stat-label">Actes de naissance</span>
+        <span class="stat-icon">📄</span>
+      </div>
+      <div class="stat-value">${totalActes} <span class="stat-sub">/ ${totalPlayers} (${actePct}%)</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${actePct}%;"></div></div>
+    </div>
   `;
 }
 
+/* ==================== FICHE ATHLÈTE (VIEW / EDIT / DELETE) ==================== */
+function openPlayerModal(catIdx, playerIdx, mode = "view") {
+  const cat = appData[catIdx];
+  const player = cat?.players?.[playerIdx];
+  if (!player) return;
+
+  currentProfile = { catIdx, playerIdx, mode };
+  renderPlayerModal();
+  document.getElementById("playerModal").classList.add("open");
+}
+
+function closePlayerModal() {
+  if (isBusy) return;
+  document.getElementById("playerModal").classList.remove("open");
+  currentProfile = null;
+}
+
+function renderPlayerModal() {
+  if (!currentProfile) return;
+  const { catIdx, playerIdx, mode } = currentProfile;
+  const cat = appData[catIdx];
+  const player = cat?.players?.[playerIdx];
+  if (!player) {
+    closePlayerModal();
+    return;
+  }
+
+  const titleEl = document.getElementById("playerModalTitle");
+  const bodyEl = document.getElementById("playerModalBody");
+  const photoUrl = getDocUrl(player.photoImg);
+  const acteUrl = getDocUrl(player.acteImg);
+
+  if (mode === "edit") {
+    titleEl.textContent = `✏️ Modifier — ${player.nom}`;
+    const catOptions = appData.map((c, idx) =>
+      `<option value="${idx}" ${idx === catIdx ? "selected" : ""}>${escapeHtml(c.title)}</option>`
+    ).join("");
+
+    bodyEl.innerHTML = `
+      <form id="editPlayerForm" onsubmit="submitEditPlayer(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="editNom">Nom et Prénoms *</label>
+            <input type="text" id="editNom" value="${escapeHtml(player.nom)}" required>
+          </div>
+          <div class="form-group full">
+            <label for="editCatIdx">Catégorie *</label>
+            <select id="editCatIdx" required>${catOptions}</select>
+          </div>
+          <div class="form-group full">
+            <label for="editDob">Date de naissance</label>
+            <input type="text" id="editDob" value="${escapeHtml(player.dob || "")}" placeholder="Ex: 12 Mai 2014">
+          </div>
+          <div class="form-group">
+            <label for="editTelP">N° Téléphone Parent</label>
+            <input type="tel" id="editTelP" value="${escapeHtml(player.telP || "")}" placeholder="Ex: 699000000">
+          </div>
+          <div class="form-group">
+            <label for="editTelE">N° Téléphone Enfant</label>
+            <input type="tel" id="editTelE" value="${escapeHtml(player.telE || "")}" placeholder="Ex: 677000000">
+          </div>
+        </div>
+        <div class="modal-actions form-actions">
+          <button type="submit" class="btn-gold" id="editPlayerSubmitBtn">💾 Enregistrer les modifications</button>
+          <button type="button" class="btn-outline" onclick="openPlayerModal(${catIdx}, ${playerIdx}, 'view')">Annuler</button>
+        </div>
+      </form>
+    `;
+    setTimeout(() => {
+      const input = document.getElementById("editNom");
+      if (input) input.focus();
+    }, 30);
+    return;
+  }
+
+  // Mode affichage (Fiche complète)
+  titleEl.textContent = `Fiche Athlète`;
+  const age = estimateAge(player.dob);
+  const avatarHtml = photoUrl
+    ? `<img src="${photoUrl}" alt="Photo de ${escapeHtml(player.nom)}">`
+    : escapeHtml(getInitials(player.nom));
+
+  const formatPhone = (tel) =>
+    tel
+      ? `<a href="tel:${escapeHtml(tel.replace(/\s+/g, ""))}">📞 ${escapeHtml(tel)}</a>`
+      : '<span class="muted-cell">Non renseigné</span>';
+
+  bodyEl.innerHTML = `
+    <div class="profile-hero">
+      <div class="profile-avatar" onclick="openDocFromProfile(${catIdx}, ${playerIdx}, 'photoImg')" title="Cliquer pour voir ou modifier la photo">
+        ${avatarHtml}
+      </div>
+      <div class="profile-identity">
+        <h4>${escapeHtml(player.nom)}</h4>
+        <div class="profile-badges">
+          <span class="profile-tag tag-cat">${escapeHtml(cat.title)}</span>
+          <span class="profile-tag tag-num">N° ${escapeHtml(player.num)}</span>
+          ${age ? `<span class="profile-tag tag-age">~${age} ans</span>` : ""}
+        </div>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-box">
+        <div class="info-box-label">Date de naissance</div>
+        <div class="info-box-value">${player.dob ? escapeHtml(player.dob) : '<span class="muted-cell">Non renseignée</span>'}</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-label">Dossier complet</div>
+        <div class="info-box-value">${photoUrl && acteUrl ? "✅ Photo + Acte reçus" : "⏳ Pièce(s) manquante(s)"}</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-label">Téléphone Parent</div>
+        <div class="info-box-value">${formatPhone(player.telP)}</div>
+      </div>
+      <div class="info-box">
+        <div class="info-box-label">Téléphone Enfant</div>
+        <div class="info-box-value">${formatPhone(player.telE)}</div>
+      </div>
+    </div>
+
+    <div class="docs-grid">
+      <div class="doc-card">
+        <div class="doc-card-title">📷 Photo de l'athlète</div>
+        <div class="doc-thumb" onclick="openDocFromProfile(${catIdx}, ${playerIdx}, 'photoImg')">
+          ${photoUrl ? `<img src="${photoUrl}" alt="Photo">` : "Aucune photo — Cliquer pour ajouter"}
+        </div>
+        <button type="button" class="btn-outline" style="width:100%;" onclick="openDocFromProfile(${catIdx}, ${playerIdx}, 'photoImg')">
+          ${photoUrl ? "Voir / Remplacer" : "+ Ajouter la photo"}
+        </button>
+      </div>
+      <div class="doc-card">
+        <div class="doc-card-title">📄 Acte de naissance</div>
+        <div class="doc-thumb" onclick="openDocFromProfile(${catIdx}, ${playerIdx}, 'acteImg')">
+          ${acteUrl ? `<img src="${acteUrl}" alt="Acte de naissance">` : "Aucun acte — Cliquer pour ajouter"}
+        </div>
+        <button type="button" class="btn-outline" style="width:100%;" onclick="openDocFromProfile(${catIdx}, ${playerIdx}, 'acteImg')">
+          ${acteUrl ? "Voir / Remplacer" : "+ Ajouter l'acte"}
+        </button>
+      </div>
+    </div>
+
+    <div class="modal-actions profile-actions">
+      <div class="profile-actions-left">
+        <button type="button" class="btn-gold" onclick="openPlayerModal(${catIdx}, ${playerIdx}, 'edit')">✏️ Modifier</button>
+        <button type="button" class="btn-soft-danger" onclick="confirmDeletePlayer(${catIdx}, ${playerIdx})">🗑️ Supprimer</button>
+      </div>
+      <button type="button" class="btn-outline" onclick="closePlayerModal()">Fermer</button>
+    </div>
+  `;
+}
+
+function openDocFromProfile(catIdx, playerIdx, field) {
+  openDocModal(catIdx, playerIdx, field);
+}
+
+async function submitEditPlayer(event) {
+  event.preventDefault();
+  if (!currentProfile || isBusy) return;
+
+  const { catIdx, playerIdx } = currentProfile;
+  const nom = document.getElementById("editNom").value.trim();
+  const newCatIdx = parseInt(document.getElementById("editCatIdx").value, 10);
+  const dob = document.getElementById("editDob").value.trim();
+  const telP = document.getElementById("editTelP").value.trim();
+  const telE = document.getElementById("editTelE").value.trim();
+
+  if (!nom) {
+    alert("Le nom de l'athlète est obligatoire.");
+    return;
+  }
+
+  const submitBtn = document.getElementById("editPlayerSubmitBtn");
+  isBusy = true;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "⏳ Enregistrement...";
+  }
+  setSyncStatus("loading", "⏳ Modification en ligne...");
+
+  try {
+    const res = await fetch("/api/athletes", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ catIdx, playerIdx, newCatIdx, nom, dob, telP, telE }),
+    });
+    const json = await res.json();
+    if (!res.ok || !Array.isArray(json.data)) {
+      throw new Error(json.error || "Erreur lors de la modification.");
+    }
+
+    appData = json.data;
+    setSyncStatus("ok", "☁️ Synchronisé en ligne");
+    isBusy = false;
+    renderAll();
+    openPlayerModal(json.catIdx ?? catIdx, json.playerIdx ?? playerIdx, "view");
+  } catch (err) {
+    console.error("Erreur modification:", err);
+    isBusy = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "💾 Enregistrer les modifications";
+    }
+    setSyncStatus("error", "⚠️ Échec modification");
+    alert(err.message || "Impossible de modifier l'athlète en ligne.");
+  }
+}
+
+async function confirmDeletePlayer(catIdx, playerIdx) {
+  if (isBusy) return;
+  const player = appData[catIdx]?.players?.[playerIdx];
+  if (!player) return;
+
+  const ok = confirm(
+    `Supprimer définitivement « ${player.nom} » ainsi que sa photo et son acte de naissance ?\n\nCette action est irréversible.`
+  );
+  if (!ok) return;
+
+  isBusy = true;
+  setSyncStatus("loading", "⏳ Suppression en ligne...");
+
+  try {
+    const res = await fetch("/api/athletes", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ catIdx, playerIdx }),
+    });
+    const json = await res.json();
+    if (!res.ok || !Array.isArray(json.data)) {
+      throw new Error(json.error || "Erreur lors de la suppression.");
+    }
+
+    appData = json.data;
+    isBusy = false;
+    setSyncStatus("ok", "☁️ Synchronisé en ligne");
+    closePlayerModal();
+    renderAll();
+  } catch (err) {
+    console.error("Erreur suppression joueur:", err);
+    isBusy = false;
+    setSyncStatus("error", "⚠️ Échec suppression");
+    alert(err.message || "Impossible de supprimer l'athlète.");
+  }
+}
+
+/* ==================== AJOUTER UN JOUEUR (MODAL) ==================== */
+function openAddPlayerModal() {
+  const select = document.getElementById("addCatIdx");
+  select.innerHTML = appData.map((cat, idx) =>
+    `<option value="${idx}" ${selectedCategory === cat.id ? "selected" : ""}>${escapeHtml(cat.title)}</option>`
+  ).join("");
+  document.getElementById("addPlayerForm").reset();
+  if (selectedCategory !== "all") {
+    const idx = appData.findIndex((c) => c.id === selectedCategory);
+    if (idx >= 0) select.value = String(idx);
+  }
+  document.getElementById("addPlayerModal").classList.add("open");
+  setTimeout(() => document.getElementById("addNom").focus(), 30);
+}
+
+function closeAddPlayerModal() {
+  if (isBusy) return;
+  document.getElementById("addPlayerModal").classList.remove("open");
+}
+
+async function submitAddPlayer(event) {
+  event.preventDefault();
+  if (isBusy) return;
+
+  const catIdx = parseInt(document.getElementById("addCatIdx").value, 10);
+  const nom = document.getElementById("addNom").value.trim();
+  const dob = document.getElementById("addDob").value.trim();
+  const telP = document.getElementById("addTelP").value.trim();
+  const telE = document.getElementById("addTelE").value.trim();
+
+  if (isNaN(catIdx) || !nom) return;
+
+  const submitBtn = document.getElementById("addPlayerSubmitBtn");
+  isBusy = true;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "⏳ Enregistrement...";
+  }
+  setSyncStatus("loading", "⏳ Enregistrement du joueur...");
+
+  try {
+    const res = await fetch("/api/athletes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "addPlayer", catIdx, nom, dob, telP, telE }),
+    });
+    const json = await res.json();
+    if (!res.ok || !Array.isArray(json.data)) {
+      throw new Error(json.error || "Erreur lors de l'ajout.");
+    }
+    appData = json.data;
+    isBusy = false;
+    setSyncStatus("ok", "☁️ Synchronisé en ligne");
+    closeAddPlayerModal();
+    renderAll();
+  } catch (err) {
+    console.error("Erreur ajout joueur:", err);
+    isBusy = false;
+    setSyncStatus("error", "⚠️ Échec enregistrement");
+    alert(err.message || "Impossible d'ajouter le joueur en ligne.");
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Enregistrer l'athlète";
+    }
+  }
+}
+
+/* ==================== MODAL DOCUMENT (PHOTO / ACTE) ==================== */
 function openDocModal(catIdx, playerIdx, field) {
   currentTarget = { catIdx, playerIdx, field };
   const player = appData[catIdx].players[playerIdx];
@@ -162,11 +610,11 @@ function openDocModal(catIdx, playerIdx, field) {
 
   if (docUrl) {
     previewBox.innerHTML = `<img src="${docUrl}" alt="${escapeHtml(label)} de ${escapeHtml(player.nom)}">`;
-    deleteBtn.style.display = "inline-block";
+    deleteBtn.style.display = "inline-flex";
   } else {
     previewBox.innerHTML = `
-      <p style="color:#6b7280; margin:0 0 8px;">Aucune image enregistrée (Statut actuel : <strong>Non</strong>).</p>
-      <p style="color:#4b5563; font-size:0.88rem; margin:0;">Cliquez sur le bouton ci-dessous pour sélectionner l'image depuis votre appareil.</p>
+      <p style="color:#4b5e77; margin:0 0 8px;">Aucune image enregistrée (Statut actuel : <strong>Non</strong>).</p>
+      <p style="color:#7b8da6; font-size:0.86rem; margin:0;">Cliquez sur le bouton ci-dessous pour sélectionner l'image depuis votre appareil.</p>
     `;
     deleteBtn.style.display = "none";
   }
@@ -244,6 +692,9 @@ async function handleImageUpload(event) {
     appData = json.data;
     setSyncStatus("ok", "☁️ Synchronisé en ligne");
     renderAll();
+    if (currentProfile && document.getElementById("playerModal").classList.contains("open")) {
+      renderPlayerModal();
+    }
     openDocModal(catIdx, playerIdx, field);
   } catch (err) {
     console.error("Erreur upload:", err);
@@ -274,6 +725,9 @@ async function removeImage() {
     appData = json.data;
     setSyncStatus("ok", "☁️ Synchronisé en ligne");
     renderAll();
+    if (currentProfile && document.getElementById("playerModal").classList.contains("open")) {
+      renderPlayerModal();
+    }
     openDocModal(catIdx, playerIdx, field);
   } catch (err) {
     console.error("Erreur suppression:", err);
@@ -283,45 +737,7 @@ async function removeImage() {
   }
 }
 
-async function addNewPlayer() {
-  const catChoice = prompt("Dans quelle catégorie ajouter le joueur ?\n1 = M-09 & M-11\n2 = M-13 & M-15\n3 = M-18", "1");
-  const catIdx = parseInt(catChoice, 10) - 1;
-  if (isNaN(catIdx) || catIdx < 0 || catIdx >= appData.length) return;
-
-  const nom = prompt("Nom et Prénoms de l'athlète :");
-  if (!nom || !nom.trim()) return;
-  const dob = prompt("Date de naissance (ex: 12 Mai 2014) :", "") || "";
-  const telP = prompt("Numéro de téléphone du parent :", "") || "";
-  const telE = prompt("Numéro de téléphone de l'enfant :", "") || "";
-
-  setSyncStatus("loading", "⏳ Enregistrement du joueur...");
-  try {
-    const res = await fetch("/api/athletes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "addPlayer",
-        catIdx,
-        nom: nom.trim(),
-        dob: dob.trim(),
-        telP: telP.trim(),
-        telE: telE.trim(),
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok || !Array.isArray(json.data)) {
-      throw new Error(json.error || "Erreur lors de l'ajout.");
-    }
-    appData = json.data;
-    setSyncStatus("ok", "☁️ Synchronisé en ligne");
-    renderAll();
-  } catch (err) {
-    console.error("Erreur ajout joueur:", err);
-    setSyncStatus("error", "⚠️ Échec enregistrement");
-    alert(err.message || "Impossible d'ajouter le joueur en ligne.");
-  }
-}
-
+/* ==================== BACKUP / IMPORT ==================== */
 function exportBackup() {
   const blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);

@@ -4,45 +4,126 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Palmiers Volley-Ball Académie — Gestion des Athlètes</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header>
-  <div>
-    <h1>PALMIERS VOLLEY-BALL ACADÉMIE</h1>
-    <p>« Une formation de qualité pour des hommes intègres » — Tournoi du 20 Septembre</p>
+<header class="club-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo-frame">
+        <img src="logo.jpg" alt="Logo Palmiers Volley-Ball Académie" class="club-logo">
+      </div>
+      <div class="brand-text">
+        <h1>PALMIERS VOLLEY-BALL ACADÉMIE</h1>
+        <p class="motto">« Une formation de qualité pour des hommes intègres »</p>
+        <span class="event-tag">🏐 Tournoi du 20 Septembre</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="coach-card">
+        <span class="coach-role">Encadrement</span>
+        <strong class="coach-name">Coach Didier MOAHA</strong>
+      </div>
+      <div id="syncStatus" class="sync-badge sync-loading">⏳ Chargement en ligne...</div>
+    </div>
   </div>
-  <div class="header-right">
-    <div class="coach-title">Coach Didier MOAHA</div>
-    <div id="syncStatus" class="sync-badge sync-loading">⏳ Chargement en ligne...</div>
-  </div>
+  <div class="header-ribbon"></div>
 </header>
 
-<div class="toolbar">
-  <input type="text" id="searchInput" class="search-box" placeholder="Rechercher un athlète par nom, catégorie ou téléphone..." oninput="renderAll()">
-  <div class="btn-group">
-    <button class="btn-gold" onclick="addNewPlayer()">+ Ajouter un joueur</button>
-    <button class="btn-outline" onclick="refreshFromCloud()">🔄 Actualiser</button>
-    <button class="btn-primary" onclick="exportBackup()">Sauvegarder (Fichier)</button>
-    <button class="btn-outline" onclick="document.getElementById('importFile').click()">Charger une sauvegarde</button>
-    <input type="file" id="importFile" accept=".json" onchange="importBackup(event)">
-    <button class="btn-outline" onclick="window.print()">Imprimer / PDF</button>
+<main class="container">
+  <section class="stats-grid" id="statsBar"></section>
+
+  <section class="toolbar-card">
+    <div class="toolbar-top">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="text" id="searchInput" class="search-box" placeholder="Rechercher un athlète par nom, catégorie ou téléphone..." oninput="renderAll()">
+      </div>
+      <div class="btn-group">
+        <button class="btn-gold" onclick="openAddPlayerModal()">+ Ajouter un joueur</button>
+        <button class="btn-outline" onclick="refreshFromCloud()">🔄 Actualiser</button>
+        <button class="btn-primary" onclick="exportBackup()">💾 Sauvegarder</button>
+        <button class="btn-outline" onclick="document.getElementById('importFile').click()">📂 Importer</button>
+        <input type="file" id="importFile" accept=".json" onchange="importBackup(event)">
+        <button class="btn-outline" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <div class="cat-tabs" id="catTabs"></div>
+      <div class="toolbar-hint">💡 Cliquez sur le <strong>nom d'un athlète</strong> pour voir sa fiche, modifier ou supprimer.</div>
+    </div>
+  </section>
+
+  <div id="tablesContainer"></div>
+
+  <footer class="footer-note">
+    <img src="logo.jpg" alt="" class="footer-logo" aria-hidden="true">
+    <span>Palmiers Volley-Ball Académie — Coach Didier MOAHA</span>
+  </footer>
+</main>
+
+<!-- Modal Fiche Athlète (Affichage + Modification + Suppression) -->
+<div class="modal-backdrop" id="playerModal" onclick="handleBackdropClick(event, 'playerModal')">
+  <div class="modal modal-profile">
+    <div class="modal-header">
+      <h3 id="playerModalTitle">Fiche Athlète</h3>
+      <button class="modal-close" onclick="closePlayerModal()" aria-label="Fermer">&times;</button>
+    </div>
+    <div class="modal-body profile-body" id="playerModalBody"></div>
   </div>
 </div>
 
-<div class="container">
-  <div class="stats-bar" id="statsBar"></div>
-  <div id="tablesContainer"></div>
-  <div class="footer-note">Coach Didier MOAHA</div>
+<!-- Modal Ajouter un joueur -->
+<div class="modal-backdrop" id="addPlayerModal" onclick="handleBackdropClick(event, 'addPlayerModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>➕ Ajouter un nouvel athlète</h3>
+      <button class="modal-close" onclick="closeAddPlayerModal()" aria-label="Fermer">&times;</button>
+    </div>
+    <div class="modal-body form-body">
+      <form id="addPlayerForm" onsubmit="submitAddPlayer(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label for="addCatIdx">Catégorie *</label>
+            <select id="addCatIdx" required></select>
+          </div>
+          <div class="form-group full">
+            <label for="addNom">Nom et Prénoms *</label>
+            <input type="text" id="addNom" placeholder="Ex: KAMGA Fresnel ANCE" required>
+          </div>
+          <div class="form-group full">
+            <label for="addDob">Date de naissance</label>
+            <input type="text" id="addDob" placeholder="Ex: 12 Mai 2014">
+          </div>
+          <div class="form-group">
+            <label for="addTelP">N° Téléphone Parent</label>
+            <input type="tel" id="addTelP" placeholder="Ex: 699000000">
+          </div>
+          <div class="form-group">
+            <label for="addTelE">N° Téléphone Enfant</label>
+            <input type="tel" id="addTelE" placeholder="Ex: 677000000">
+          </div>
+        </div>
+        <div class="modal-actions form-actions">
+          <button type="submit" class="btn-gold" id="addPlayerSubmitBtn">Enregistrer l'athlète</button>
+          <button type="button" class="btn-outline" onclick="closeAddPlayerModal()">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
 </div>
 
 <!-- Modal pour Photo / Acte de naissance -->
-<div class="modal-backdrop" id="docModal">
+<div class="modal-backdrop" id="docModal" onclick="handleBackdropClick(event, 'docModal')">
   <div class="modal">
     <div class="modal-header">
       <h3 id="modalTitle">Document</h3>
-      <button class="modal-close" onclick="closeModal()">&times;</button>
+      <button class="modal-close" onclick="closeModal()" aria-label="Fermer">&times;</button>
     </div>
     <div class="modal-body">
       <div class="preview-box" id="previewBox"></div>
@@ -51,7 +132,7 @@
           📷 Insérer / Remplacer l'image
           <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(event)">
         </label>
-        <button class="btn-danger" id="deleteImgBtn" onclick="removeImage()" style="display:none;">Supprimer l'image (Remettre à Non)</button>
+        <button class="btn-danger" id="deleteImgBtn" onclick="removeImage()" style="display:none;">🗑️ Supprimer l'image</button>
         <button class="btn-outline" id="closeModalBtn" onclick="closeModal()">Fermer</button>
       </div>
     </div>
