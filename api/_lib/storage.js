@@ -37,35 +37,20 @@ export async function loadAthletes() {
   return { data, etag: result.blob.etag };
 }
 
-export async function saveAthletes(data, etag) {
-  const options = {
+export async function saveAthletes(data) {
+  return put(DATA_PATH, JSON.stringify(data), {
     access: 'private',
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: 'application/json',
-  };
-  if (etag) {
-    options.ifMatch = etag;
-  }
-  return put(DATA_PATH, JSON.stringify(data), options);
+  });
 }
 
 export async function updateAthletes(mutator) {
-  const first = await loadAthletes();
-  const meta = await mutator(first.data);
-  try {
-    await saveAthletes(first.data, first.etag);
-    return { data: first.data, meta };
-  } catch (err) {
-    // Handle concurrent write conflict (ETag mismatch) by reloading latest state once
-    if (err?.name === 'BlobPreconditionFailedError') {
-      const latest = await loadAthletes();
-      const latestMeta = await mutator(latest.data);
-      await saveAthletes(latest.data, latest.etag);
-      return { data: latest.data, meta: latestMeta };
-    }
-    throw err;
-  }
+  const { data } = await loadAthletes();
+  const meta = await mutator(data);
+  await saveAthletes(data);
+  return { data, meta };
 }
 
 export async function deleteDocIfBlob(pathname) {
