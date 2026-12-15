@@ -2,7 +2,21 @@ let appData = [];
 let currentTarget = null;
 let currentProfile = null; // { catIdx, playerIdx, mode: 'view' | 'edit' }
 let selectedCategory = "all";
+let selectedStatus = "all"; // 'all' | 'ok' | 'incomplet' | 'en_attente'
 let isBusy = false;
+
+function getDossierInfo(player) {
+  const hasPhoto = Boolean(player?.photoImg);
+  const hasActe = Boolean(player?.acteImg);
+  if (hasPhoto && hasActe) {
+    return { key: "ok", label: "✅ OK", detail: "Complet (Photo + Acte)" };
+  }
+  if (hasPhoto || hasActe) {
+    const missing = hasPhoto ? "Acte de naissance" : "Photo";
+    return { key: "incomplet", label: "⚠️ Incomplet", detail: `Manque : ${missing}` };
+  }
+  return { key: "en_attente", label: "⏳ En attente", detail: "Aucun document fourni" };
+}
 
 function setSyncStatus(state, text) {
   const badge = document.getElementById("syncStatus");
@@ -103,6 +117,34 @@ function selectCategory(catId) {
   renderAll();
 }
 
+function selectStatus(status, allowToggle = false) {
+  if (allowToggle && selectedStatus === status && status !== "all") {
+    selectedStatus = "all";
+  } else {
+    selectedStatus = status;
+  }
+  renderAll();
+}
+
+function renderStatusTabs(counts) {
+  const el = document.getElementById("statusTabs");
+  if (!el) return;
+  el.innerHTML = `
+    <button class="status-tab ${selectedStatus === "all" ? "active" : ""}" onclick="selectStatus('all')">
+      Tous (${counts.total})
+    </button>
+    <button class="status-tab tab-ok ${selectedStatus === "ok" ? "active" : ""}" onclick="selectStatus('ok')">
+      ✅ OK (${counts.ok})
+    </button>
+    <button class="status-tab tab-incomplet ${selectedStatus === "incomplet" ? "active" : ""}" onclick="selectStatus('incomplet')">
+      ⚠️ Incomplets (${counts.incomplet})
+    </button>
+    <button class="status-tab tab-attente ${selectedStatus === "en_attente" ? "active" : ""}" onclick="selectStatus('en_attente')">
+      ⏳ En attente (${counts.enAttente})
+    </button>
+  `;
+}
+
 function renderCategoryTabs() {
   const tabsEl = document.getElementById("catTabs");
   if (!tabsEl) return;
@@ -131,32 +173,54 @@ function renderAll() {
   container.innerHTML = "";
 
   let totalPlayers = 0, totalPhotos = 0, totalActes = 0;
+  let totalOk = 0, totalIncomplet = 0, totalEnAttente = 0;
+  const scopedCounts = { total: 0, ok: 0, incomplet: 0, enAttente: 0 };
 
   appData.forEach((cat) => {
+    const inSelectedCat = selectedCategory === "all" || cat.id === selectedCategory;
     cat.players.forEach((p) => {
       totalPlayers++;
       if (p.photoImg) totalPhotos++;
       if (p.acteImg) totalActes++;
+      const status = getDossierInfo(p).key;
+      if (status === "ok") totalOk++;
+      else if (status === "incomplet") totalIncomplet++;
+      else totalEnAttente++;
+
+      if (inSelectedCat) {
+        scopedCounts.total++;
+        if (status === "ok") scopedCounts.ok++;
+        else if (status === "incomplet") scopedCounts.incomplet++;
+        else scopedCounts.enAttente++;
+      }
     });
   });
 
+  renderStatusTabs(scopedCounts);
+
   let visibleSections = 0;
+  const hasFilter = Boolean(query) || selectedStatus !== "all";
 
   appData.forEach((cat, catIdx) => {
     if (selectedCategory !== "all" && cat.id !== selectedCategory) return;
 
     const filtered = cat.players
       .map((p, idx) => ({ ...p, origIdx: idx }))
-      .filter((p) =>
-        !query ||
-        p.nom.toLowerCase().includes(query) ||
-        cat.title.toLowerCase().includes(query) ||
-        (p.dob && p.dob.toLowerCase().includes(query)) ||
-        (p.telP && p.telP.includes(query)) ||
-        (p.telE && p.telE.includes(query))
-      );
+      .filter((p) => {
+        if (selectedStatus !== "all" && getDossierInfo(p).key !== selectedStatus) {
+          return false;
+        }
+        return (
+          !query ||
+          p.nom.toLowerCase().includes(query) ||
+          cat.title.toLowerCase().includes(query) ||
+          (p.dob && p.dob.toLowerCase().includes(query)) ||
+          (p.telP && p.telP.includes(query)) ||
+          (p.telE && p.telE.includes(query))
+        );
+      });
 
-    if (filtered.length === 0 && query) return;
+    if (filtered.length === 0 && hasFilter) return;
     visibleSections++;
 
     const section = document.createElement("div");
@@ -165,6 +229,7 @@ function renderAll() {
     let rowsHtml = filtered.map((p) => {
       const hasPhoto = Boolean(p.photoImg);
       const hasActe = Boolean(p.acteImg);
+      const dossier = getDossierInfo(p);
       const photoUrl = getDocUrl(p.photoImg);
       const avatarContent = photoUrl
         ? `<img src="${photoUrl}" alt="" loading="lazy">`
@@ -198,6 +263,13 @@ function renderAll() {
               ${hasActe ? "✓ Oui" : "Non"}
             </span>
           </td>
+          <td class="center">
+            <span class="dossier-pill dossier-${dossier.key}"
+                  onclick="openPlayerModal(${catIdx}, ${p.origIdx}, 'view')"
+                  title="${escapeHtml(dossier.detail)}">
+              ${dossier.label}
+            </span>
+          </td>
           <td class="center actions-col">
             <div class="row-actions">
               <button type="button" class="icon-btn"
@@ -213,7 +285,7 @@ function renderAll() {
     }).join("");
 
     if (!rowsHtml) {
-      rowsHtml = `<tr><td colspan="8" class="center muted-cell" style="padding:20px;">Aucun athlète dans cette catégorie.</td></tr>`;
+      rowsHtml = `<tr><td colspan="9" class="center muted-cell" style="padding:20px;">Aucun athlète dans cette catégorie.</td></tr>`;
     }
 
     section.innerHTML = `
@@ -234,6 +306,7 @@ function renderAll() {
               <th>N° TÉL ENFANT</th>
               <th class="center">PHOTO</th>
               <th class="center">ACTE DE NAISSANCE</th>
+              <th class="center">STATUT</th>
               <th class="center actions-col" style="width:94px;">ACTIONS</th>
             </tr>
           </thead>
@@ -244,43 +317,65 @@ function renderAll() {
     container.appendChild(section);
   });
 
-  if (visibleSections === 0 && query) {
+  if (visibleSections === 0 && hasFilter) {
+    const statusLabels = {
+      ok: "Complets (OK)",
+      incomplet: "Incomplets",
+      en_attente: "En attente",
+    };
+    const msg = query
+      ? `Aucun athlète trouvé pour « ${escapeHtml(query)} »${selectedStatus !== "all" ? ` dans « ${statusLabels[selectedStatus]} »` : ""}.`
+      : `Aucun athlète dans la catégorie « ${statusLabels[selectedStatus]} » pour le moment.`;
+
     container.innerHTML = `
       <div class="cat-section" style="padding:28px; text-align:center;">
-        <p style="margin:0; color:#4b5e77; font-weight:600;">Aucun athlète trouvé pour « ${escapeHtml(query)} ».</p>
+        <p style="margin:0 0 12px; color:#4b5e77; font-weight:600;">${msg}</p>
+        ${selectedStatus !== "all" ? `<button class="btn-outline" onclick="selectStatus('all')">Afficher tous les athlètes</button>` : ""}
       </div>
     `;
   }
 
-  const photoPct = totalPlayers ? Math.round((totalPhotos / totalPlayers) * 100) : 0;
-  const actePct = totalPlayers ? Math.round((totalActes / totalPlayers) * 100) : 0;
+  const okPct = totalPlayers ? Math.round((totalOk / totalPlayers) * 100) : 0;
+  const incompletPct = totalPlayers ? Math.round((totalIncomplet / totalPlayers) * 100) : 0;
+  const attentePct = totalPlayers ? Math.round((totalEnAttente / totalPlayers) * 100) : 0;
 
   document.getElementById("statsBar").innerHTML = `
-    <div class="stat-card stat-blue">
+    <button type="button" class="stat-card stat-blue ${selectedStatus === "all" ? "stat-active" : ""}" onclick="selectStatus('all')">
       <div class="stat-top">
         <span class="stat-label">Total inscrits</span>
         <span class="stat-icon">🏐</span>
       </div>
       <div class="stat-value">${totalPlayers}</div>
-      <div class="stat-sub">${appData.length} catégories actives</div>
+      <div class="stat-sub">📷 ${totalPhotos} photo${totalPhotos > 1 ? "s" : ""} • 📄 ${totalActes} acte${totalActes > 1 ? "s" : ""}</div>
       <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
-    </div>
-    <div class="stat-card stat-gold">
+    </button>
+    <button type="button" class="stat-card stat-palm ${selectedStatus === "ok" ? "stat-active" : ""}" onclick="selectStatus('ok', true)">
       <div class="stat-top">
-        <span class="stat-label">Photos reçues</span>
-        <span class="stat-icon">📷</span>
+        <span class="stat-label">Complets (OK)</span>
+        <span class="stat-icon">✅</span>
       </div>
-      <div class="stat-value">${totalPhotos} <span class="stat-sub">/ ${totalPlayers} (${photoPct}%)</span></div>
-      <div class="progress-track"><div class="progress-fill" style="width:${photoPct}%;"></div></div>
-    </div>
-    <div class="stat-card stat-palm">
+      <div class="stat-value">${totalOk} <span class="stat-sub">/ ${totalPlayers} (${okPct}%)</span></div>
+      <div class="stat-sub">Photo + Acte fournis</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${okPct}%;"></div></div>
+    </button>
+    <button type="button" class="stat-card stat-gold ${selectedStatus === "incomplet" ? "stat-active" : ""}" onclick="selectStatus('incomplet', true)">
       <div class="stat-top">
-        <span class="stat-label">Actes de naissance</span>
-        <span class="stat-icon">📄</span>
+        <span class="stat-label">Incomplets</span>
+        <span class="stat-icon">⚠️</span>
       </div>
-      <div class="stat-value">${totalActes} <span class="stat-sub">/ ${totalPlayers} (${actePct}%)</span></div>
-      <div class="progress-track"><div class="progress-fill" style="width:${actePct}%;"></div></div>
-    </div>
+      <div class="stat-value">${totalIncomplet} <span class="stat-sub">/ ${totalPlayers} (${incompletPct}%)</span></div>
+      <div class="stat-sub">Photo ou Acte manquant</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${incompletPct}%;"></div></div>
+    </button>
+    <button type="button" class="stat-card stat-red ${selectedStatus === "en_attente" ? "stat-active" : ""}" onclick="selectStatus('en_attente', true)">
+      <div class="stat-top">
+        <span class="stat-label">En attente</span>
+        <span class="stat-icon">⏳</span>
+      </div>
+      <div class="stat-value">${totalEnAttente} <span class="stat-sub">/ ${totalPlayers} (${attentePct}%)</span></div>
+      <div class="stat-sub">Aucun document fourni</div>
+      <div class="progress-track"><div class="progress-fill" style="width:${attentePct}%;"></div></div>
+    </button>
   `;
 }
 
@@ -362,6 +457,7 @@ function renderPlayerModal() {
   // Mode affichage (Fiche complète)
   titleEl.textContent = `Fiche Athlète`;
   const age = estimateAge(player.dob);
+  const dossier = getDossierInfo(player);
   const avatarHtml = photoUrl
     ? `<img src="${photoUrl}" alt="Photo de ${escapeHtml(player.nom)}">`
     : escapeHtml(getInitials(player.nom));
@@ -392,8 +488,8 @@ function renderPlayerModal() {
         <div class="info-box-value">${player.dob ? escapeHtml(player.dob) : '<span class="muted-cell">Non renseignée</span>'}</div>
       </div>
       <div class="info-box">
-        <div class="info-box-label">Dossier complet</div>
-        <div class="info-box-value">${photoUrl && acteUrl ? "✅ Photo + Acte reçus" : "⏳ Pièce(s) manquante(s)"}</div>
+        <div class="info-box-label">Statut du dossier</div>
+        <div class="info-box-value">${dossier.label} — <span style="font-weight:500; color:#4b5e77;">${escapeHtml(dossier.detail)}</span></div>
       </div>
       <div class="info-box">
         <div class="info-box-label">Téléphone Parent</div>
