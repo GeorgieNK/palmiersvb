@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Palmiers Volley-Ball Académie — Gestion des Athlètes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>PALMIERS VOLLEY-BALL ACADÉMIE</h1>
+    <p>« Une formation de qualité pour des hommes intègres » — Tournoi du 20 Septembre</p>
+  </div>
+  <div class="coach-title">Coach Didier MOAHA</div>
+</header>
+
+<div class="toolbar">
+  <input type="text" id="searchInput" class="search-box" placeholder="Rechercher un athlète par nom, catégorie ou téléphone..." oninput="renderAll()">
+  <div class="btn-group">
+    <button class="btn-gold" onclick="addNewPlayer()">+ Ajouter un joueur</button>
+    <button class="btn-primary" onclick="exportBackup()">Sauvegarder (Fichier)</button>
+    <button class="btn-outline" onclick="document.getElementById('importFile').click()">Charger une sauvegarde</button>
+    <input type="file" id="importFile" accept=".json" onchange="importBackup(event)">
+    <button class="btn-outline" onclick="window.print()">Imprimer / PDF</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="stats-bar" id="statsBar"></div>
+  <div id="tablesContainer"></div>
+  <div class="footer-note">Coach Didier MOAHA</div>
+</div>
+
+<!-- Modal pour Photo / Acte de naissance -->
+<div class="modal-backdrop" id="docModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Document</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="preview-box" id="previewBox"></div>
+      <div class="modal-actions">
+        <label class="btn-primary file-label">
+          📷 Insérer / Remplacer l'image
+          <input type="file" id="imageInput" accept="image/*" onchange="handleImageUpload(event)">
+        </label>
+        <button class="btn-danger" id="deleteImgBtn" onclick="removeImage()" style="display:none;">Supprimer l'image (Remettre à Non)</button>
+        <button class="btn-outline" onclick="closeModal()">Fermer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
