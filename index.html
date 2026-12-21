@@ -53,6 +53,7 @@
       </div>
       <div class="btn-group">
         <button class="btn-gold" onclick="openAddPlayerModal()">+ Ajouter un joueur</button>
+        <button class="btn-palm" id="badgesBtn" onclick="openBadgesModal()">🪪 Badges (OK)</button>
         <button class="btn-outline" onclick="refreshFromCloud()">🔄 Actualiser</button>
         <button class="btn-primary" onclick="exportBackup()">💾 Sauvegarder</button>
         <button class="btn-outline" onclick="document.getElementById('importFile').click()">📂 Importer</button>
@@ -145,6 +146,40 @@
         <button class="btn-danger" id="deleteImgBtn" onclick="removeImage()" style="display:none;">🗑️ Supprimer l'image</button>
         <button class="btn-outline" id="closeModalBtn" onclick="closeModal()">Fermer</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Générateur de Badges (Dossiers complets OK) -->
+<div class="modal-backdrop" id="badgesModal" onclick="handleBackdropClick(event, 'badgesModal')">
+  <div class="modal modal-badges">
+    <div class="modal-header badges-modal-header">
+      <h3 id="badgesModalTitle">🪪 Badges A.V.EC — Dossiers complets (OK)</h3>
+      <button class="modal-close" onclick="closeBadgesModal()" aria-label="Fermer">&times;</button>
+    </div>
+    <div class="modal-body badges-modal-body">
+      <div class="badges-controls">
+        <div class="badges-control-group">
+          <label for="badgeCentreInput">Centre :</label>
+          <input type="text" id="badgeCentreInput" value="Palmiers Volley-Ball Académie" oninput="updateAllBadgeCentres(this.value)">
+        </div>
+        <div class="badges-control-group">
+          <label for="badgeCatFilter">Catégorie :</label>
+          <select id="badgeCatFilter" onchange="renderBadgesGrid()"></select>
+        </div>
+        <label class="badges-checkbox">
+          <input type="checkbox" id="badgeDedupeToggle" checked onchange="renderBadgesGrid()">
+          <span>Éviter les doublons</span>
+        </label>
+        <div class="badges-actions-right">
+          <button type="button" class="btn-palm" id="printBadgesBtn" onclick="printBadges()">🖨️ Imprimer / PDF</button>
+          <button type="button" class="btn-outline" onclick="closeBadgesModal()">Fermer</button>
+        </div>
+      </div>
+      <p class="badges-tip">
+        ✏️ Astuce : cliquez directement sur le <strong>Nom</strong>, le <strong>Prénom</strong> ou l'<strong>Âge</strong> d'un badge pour l'ajuster avant d'imprimer ou de télécharger en PNG.
+      </p>
+      <div id="badgesPrintArea" class="badges-grid"></div>
     </div>
   </div>
 </div>

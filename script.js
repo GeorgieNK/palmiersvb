@@ -53,13 +53,54 @@ function getInitials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
+const FRENCH_MONTHS = {
+  janvier: 0,
+  fevrier: 1,
+  mars: 2,
+  avril: 3,
+  mai: 4,
+  juin: 5,
+  juillet: 6,
+  aout: 7,
+  septembre: 8,
+  octobre: 9,
+  novembre: 10,
+  decembre: 11,
+};
+
 function estimateAge(dobStr) {
   if (!dobStr) return null;
-  const yearMatch = String(dobStr).match(/\b(19|20)\d{2}\b/);
+  const normalized = String(dobStr)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  const yearMatch = normalized.match(/\b(19|20)\d{2}\b/);
   if (!yearMatch) return null;
   const birthYear = parseInt(yearMatch[0], 10);
-  const currentYear = new Date().getFullYear();
-  const age = currentYear - birthYear;
+
+  let birthMonth = null;
+  for (const [name, idx] of Object.entries(FRENCH_MONTHS)) {
+    if (normalized.includes(name)) {
+      birthMonth = idx;
+      break;
+    }
+  }
+
+  let birthDay = null;
+  const dayMatch = normalized.match(/\b(0?[1-9]|[12]\d|3[01])\b/);
+  if (dayMatch) {
+    birthDay = parseInt(dayMatch[0], 10);
+  }
+
+  const today = new Date();
+  let age = today.getFullYear() - birthYear;
+  if (birthMonth !== null) {
+    const mDiff = today.getMonth() - birthMonth;
+    if (mDiff < 0 || (mDiff === 0 && birthDay !== null && today.getDate() < birthDay)) {
+      age--;
+    }
+  }
   return age >= 2 && age <= 45 ? age : null;
 }
 
@@ -68,12 +109,15 @@ function handleBackdropClick(event, modalId) {
   if (modalId === "docModal") closeModal();
   else if (modalId === "playerModal") closePlayerModal();
   else if (modalId === "addPlayerModal") closeAddPlayerModal();
+  else if (modalId === "badgesModal") closeBadgesModal();
 }
 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || isBusy) return;
   if (document.getElementById("docModal").classList.contains("open")) {
     closeModal();
+  } else if (document.getElementById("badgesModal").classList.contains("open")) {
+    closeBadgesModal();
   } else if (document.getElementById("playerModal").classList.contains("open")) {
     closePlayerModal();
   } else if (document.getElementById("addPlayerModal").classList.contains("open")) {
@@ -339,6 +383,11 @@ function renderAll() {
   const incompletPct = totalPlayers ? Math.round((totalIncomplet / totalPlayers) * 100) : 0;
   const attentePct = totalPlayers ? Math.round((totalEnAttente / totalPlayers) * 100) : 0;
 
+  const badgesBtn = document.getElementById("badgesBtn");
+  if (badgesBtn) {
+    badgesBtn.textContent = `🪪 Badges (${totalOk})`;
+  }
+
   document.getElementById("statsBar").innerHTML = `
     <button type="button" class="stat-card stat-blue ${selectedStatus === "all" ? "stat-active" : ""}" onclick="selectStatus('all')">
       <div class="stat-top">
@@ -524,6 +573,7 @@ function renderPlayerModal() {
 
     <div class="modal-actions profile-actions">
       <div class="profile-actions-left">
+        ${dossier.key === "ok" ? `<button type="button" class="btn-palm" onclick="openSinglePlayerBadge(${catIdx}, ${playerIdx})">🪪 Voir son badge</button>` : ""}
         <button type="button" class="btn-gold" onclick="openPlayerModal(${catIdx}, ${playerIdx}, 'edit')">✏️ Modifier</button>
         <button type="button" class="btn-soft-danger" onclick="confirmDeletePlayer(${catIdx}, ${playerIdx})">🗑️ Supprimer</button>
       </div>
@@ -878,6 +928,516 @@ function importBackup(event) {
     }
   };
   reader.readAsText(file);
+}
+
+/* ==================== GÉNÉRATEUR DE BADGES A.V.EC HORIZON 2028 ==================== */
+let currentBadgeItems = [];
+let singleBadgeFilter = null; // { catIdx, playerIdx } ou null
+
+function isUpperWord(word) {
+  const letters = word.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/g, "");
+  return letters.length > 0 && letters === letters.toUpperCase() && letters !== letters.toLowerCase();
+}
+
+function toTitleWord(word) {
+  return word
+    .split("-")
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1).toLowerCase() : ""))
+    .join("-");
+}
+
+function splitFullName(fullName) {
+  const words = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return { nom: "", prenom: "" };
+  if (words.length === 1) return { nom: words[0].toUpperCase(), prenom: "" };
+
+  const flags = words.map(isUpperWord);
+  const allUpper = flags.every(Boolean);
+  const noneUpper = flags.every((f) => !f);
+
+  if (allUpper || noneUpper) {
+    return {
+      nom: words[0].toUpperCase(),
+      prenom: words.slice(1).map(toTitleWord).join(" "),
+    };
+  }
+
+  // Mix majuscules + minuscules :
+  // Si les majuscules sont au début (ex: "EYAP SOMBANG Patrick Emmanuel" ou "NKONDJOCK Ben MIKA")
+  if (flags[0] && !flags[flags.length - 1]) {
+    let splitAt = 0;
+    while (splitAt < words.length && flags[splitAt]) splitAt++;
+    return {
+      nom: words.slice(0, splitAt).join(" "),
+      prenom: words.slice(splitAt).join(" "),
+    };
+  }
+
+  // Si les majuscules sont à la fin (ex: "Fatimatou DAMDAM", "Emmanuel Yves UM", "Monney DALLE IBEL")
+  if (!flags[0] && flags[flags.length - 1]) {
+    let splitAt = words.length;
+    while (splitAt > 0 && flags[splitAt - 1]) splitAt--;
+    return {
+      nom: words.slice(splitAt).join(" "),
+      prenom: words.slice(0, splitAt).join(" "),
+    };
+  }
+
+  // Cas hybride (ex: "NKONDJOCK Ben MIKA" -> premier bloc en majuscules = Nom)
+  let splitAt = 0;
+  while (splitAt < words.length && flags[splitAt]) splitAt++;
+  return {
+    nom: words.slice(0, splitAt).join(" "),
+    prenom: words.slice(splitAt).join(" "),
+  };
+}
+
+function openSinglePlayerBadge(catIdx, playerIdx) {
+  closePlayerModal();
+  openBadgesModal({ catIdx, playerIdx });
+}
+
+function openBadgesModal(focusSingle = null) {
+  singleBadgeFilter = focusSingle;
+  const catSelect = document.getElementById("badgeCatFilter");
+  if (catSelect) {
+    catSelect.innerHTML =
+      `<option value="all">Toutes les catégories</option>` +
+      appData
+        .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`)
+        .join("");
+    catSelect.value = focusSingle ? "all" : selectedCategory;
+  }
+
+  renderBadgesGrid();
+  document.getElementById("badgesModal").classList.add("open");
+}
+
+function closeBadgesModal() {
+  document.getElementById("badgesModal").classList.remove("open");
+  singleBadgeFilter = null;
+}
+
+function clearSingleBadgeFilter() {
+  singleBadgeFilter = null;
+  renderBadgesGrid();
+}
+
+function buildBadgeItems() {
+  const centre = (document.getElementById("badgeCentreInput")?.value || "Palmiers Volley-Ball Académie").trim();
+  const catFilter = document.getElementById("badgeCatFilter")?.value || "all";
+  const dedupe = document.getElementById("badgeDedupeToggle")?.checked ?? true;
+  const seenNames = new Set();
+  const items = [];
+
+  appData.forEach((cat, catIdx) => {
+    if (!singleBadgeFilter && catFilter !== "all" && cat.id !== catFilter) return;
+
+    cat.players.forEach((p, playerIdx) => {
+      if (getDossierInfo(p).key !== "ok") return;
+      if (singleBadgeFilter && (singleBadgeFilter.catIdx !== catIdx || singleBadgeFilter.playerIdx !== playerIdx)) {
+        return;
+      }
+
+      const normKey = `${String(p.nom).trim().toLowerCase()}|${String(p.dob || "").trim().toLowerCase()}`;
+      if (!singleBadgeFilter && dedupe && seenNames.has(normKey)) return;
+      seenNames.add(normKey);
+
+      const { nom, prenom } = splitFullName(p.nom);
+      const ageNum = estimateAge(p.dob);
+      const ageText = ageNum !== null ? `${ageNum} ans` : "";
+
+      items.push({
+        catTitle: cat.title.replace(/^Catégories?\s+/i, ""),
+        photoUrl: getDocUrl(p.photoImg),
+        centre,
+        nom,
+        prenom,
+        age: ageText,
+        fullName: p.nom,
+        included: true,
+      });
+    });
+  });
+
+  return items;
+}
+
+function renderBadgesGrid() {
+  currentBadgeItems = buildBadgeItems();
+  const grid = document.getElementById("badgesPrintArea");
+  const titleEl = document.getElementById("badgesModalTitle");
+
+  if (titleEl) {
+    titleEl.textContent = singleBadgeFilter
+      ? `🪪 Badge A.V.EC — ${currentBadgeItems[0]?.fullName || ""}`
+      : `🪪 Badges A.V.EC — ${currentBadgeItems.length} dossier${currentBadgeItems.length > 1 ? "s" : ""} complet${currentBadgeItems.length > 1 ? "s" : ""} (OK)`;
+  }
+
+  if (currentBadgeItems.length === 0) {
+    grid.innerHTML = `
+      <div class="cat-section" style="grid-column:1 / -1; padding:32px; text-align:center; width:100%;">
+        <p style="margin:0 0 8px; font-weight:700; color:#092344;">Aucun athlète avec dossier complet (Photo + Acte) dans cette sélection.</p>
+        <p style="margin:0; font-size:0.88rem; color:#4b5e77;">Complétez la photo et l'acte de naissance d'un enfant pour générer son badge automatiquement.</p>
+      </div>
+    `;
+    updatePrintBadgesCount();
+    return;
+  }
+
+  const showAllBanner = singleBadgeFilter
+    ? `<div style="grid-column:1 / -1; width:100%; display:flex; justify-content:center; margin-bottom:4px;">
+         <button type="button" class="btn-outline" onclick="clearSingleBadgeFilter()">← Afficher tous les badges complets (OK)</button>
+       </div>`
+    : "";
+
+  grid.innerHTML =
+    showAllBanner +
+    currentBadgeItems
+      .map(
+        (item, idx) => `
+      <div class="badge-wrapper" id="badgeWrapper_${idx}">
+        <div class="avec-badge" id="avecBadge_${idx}">
+          <div class="avec-badge-top-bar"></div>
+          <div class="avec-badge-header">
+            <img src="logo-avec.jpg" alt="Logo A.V.EC" class="avec-badge-logo">
+            <div class="avec-badge-titles">
+              <div class="avec-badge-org">ASSOCIATION POUR LE VOLLEY<br>DANS LES ÉCOLES</div>
+              <div class="avec-badge-horizon">HORIZON 2028</div>
+            </div>
+          </div>
+          <div class="avec-badge-body">
+            <div class="avec-badge-photo-box">
+              <img src="${item.photoUrl}" alt="Photo de ${escapeHtml(item.fullName)}">
+            </div>
+            <div class="avec-badge-fields">
+              <div class="avec-field-row">
+                <span class="avec-field-label">CENTRE :</span>
+                <span class="avec-field-value" contenteditable="true" spellcheck="false"
+                      data-badge-centre="${idx}"
+                      oninput="onBadgeFieldEdit(${idx}, 'centre', this.textContent)">${escapeHtml(item.centre)}</span>
+              </div>
+              <div class="avec-field-row">
+                <span class="avec-field-label">NOM :</span>
+                <span class="avec-field-value" contenteditable="true" spellcheck="false"
+                      oninput="onBadgeFieldEdit(${idx}, 'nom', this.textContent)">${escapeHtml(item.nom)}</span>
+              </div>
+              <div class="avec-field-row">
+                <span class="avec-field-label">PRÉNOM :</span>
+                <span class="avec-field-value" contenteditable="true" spellcheck="false"
+                      oninput="onBadgeFieldEdit(${idx}, 'prenom', this.textContent)">${escapeHtml(item.prenom)}</span>
+              </div>
+              <div class="avec-field-row">
+                <span class="avec-field-label">ÂGE :</span>
+                <span class="avec-field-value" contenteditable="true" spellcheck="false"
+                      oninput="onBadgeFieldEdit(${idx}, 'age', this.textContent)">${escapeHtml(item.age)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="avec-badge-footer">
+            <span class="avec-badge-cat-tag">${escapeHtml(item.catTitle)}</span>
+            <span class="avec-badge-bureau">LE BUREAU</span>
+          </div>
+          <div class="avec-badge-bottom-bar"></div>
+        </div>
+        <div class="badge-card-actions">
+          <label class="badge-include-check">
+            <input type="checkbox" checked onchange="toggleBadgeInclude(${idx}, this.checked)">
+            <span>Inclure à l'impression</span>
+          </label>
+          <button type="button" class="btn-outline btn-badge-png" onclick="downloadBadgePng(${idx})">⬇️ Télécharger PNG</button>
+        </div>
+      </div>
+    `
+      )
+      .join("");
+
+  updatePrintBadgesCount();
+}
+
+function onBadgeFieldEdit(idx, key, value) {
+  if (!currentBadgeItems[idx]) return;
+  currentBadgeItems[idx][key] = String(value || "").trim();
+}
+
+function updateAllBadgeCentres(val) {
+  const clean = String(val || "").trim();
+  currentBadgeItems.forEach((item, idx) => {
+    item.centre = clean;
+    const el = document.querySelector(`[data-badge-centre="${idx}"]`);
+    if (el) el.textContent = clean;
+  });
+}
+
+function toggleBadgeInclude(idx, checked) {
+  if (!currentBadgeItems[idx]) return;
+  currentBadgeItems[idx].included = checked;
+  const wrapper = document.getElementById(`badgeWrapper_${idx}`);
+  if (wrapper) wrapper.classList.toggle("badge-excluded", !checked);
+  updatePrintBadgesCount();
+}
+
+function updatePrintBadgesCount() {
+  const btn = document.getElementById("printBadgesBtn");
+  if (!btn) return;
+  const count = currentBadgeItems.filter((i) => i.included).length;
+  btn.textContent = `🖨️ Imprimer / PDF (${count})`;
+  btn.disabled = count === 0;
+}
+
+function printBadges() {
+  const count = currentBadgeItems.filter((i) => i.included).length;
+  if (count === 0) return;
+
+  document.body.classList.add("printing-badges");
+  const cleanup = () => {
+    document.body.classList.remove("printing-badges");
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup);
+  setTimeout(() => {
+    window.print();
+  }, 60);
+}
+
+function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Impossible de charger l'image : " + src));
+    img.src = src;
+  });
+}
+
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawFittedText(ctx, text, x, y, maxWidth, startSize, fontFamily, weight = "700") {
+  let size = startSize;
+  const str = String(text || "");
+  while (size > 16) {
+    ctx.font = `${weight} ${size}px ${fontFamily}`;
+    if (ctx.measureText(str).width <= maxWidth) break;
+    size -= 1;
+  }
+  ctx.font = `${weight} ${size}px ${fontFamily}`;
+  ctx.fillText(str, x, y, maxWidth);
+}
+
+async function downloadBadgePng(idx) {
+  const item = currentBadgeItems[idx];
+  if (!item) return;
+
+  try {
+    const [logoImg, photoImg] = await Promise.all([
+      loadImageElement("logo-avec.jpg"),
+      loadImageElement(item.photoUrl),
+    ]);
+
+    const W = 1080;
+    const H = 696;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    // Fond blanc arrondi + bordure verte A.V.EC
+    ctx.fillStyle = "#ffffff";
+    drawRoundedRectPath(ctx, 4, 4, W - 8, H - 8, 28);
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+
+    // Bandeau supérieur tricolore Cameroun / A.V.EC
+    ctx.fillStyle = "#0e6b35";
+    ctx.fillRect(0, 0, W * 0.34, 14);
+    ctx.fillStyle = "#c62828";
+    ctx.fillRect(W * 0.34, 0, W * 0.33, 14);
+    ctx.fillStyle = "#f5b800";
+    ctx.fillRect(W * 0.67, 0, W * 0.33, 14);
+
+    // En-tête doux
+    const headerGrad = ctx.createLinearGradient(0, 14, W, 14);
+    headerGrad.addColorStop(0, "#ffffff");
+    headerGrad.addColorStop(1, "#f4fbf7");
+    ctx.fillStyle = headerGrad;
+    ctx.fillRect(0, 14, W, 162);
+
+    ctx.strokeStyle = "#dce8e0";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 176);
+    ctx.lineTo(W, 176);
+    ctx.stroke();
+
+    // Logo A.V.EC en haut à gauche
+    const logoMaxH = 136;
+    const logoRatio = logoImg.width / logoImg.height;
+    const logoW = logoMaxH * logoRatio;
+    ctx.drawImage(logoImg, 32, 26, logoW, logoMaxH);
+
+    // Titres en haut au centre/droite
+    const titleCenterX = 32 + logoW + (W - (32 + logoW) - 24) / 2;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#0e6b35";
+    ctx.font = "800 32px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.fillText("ASSOCIATION POUR LE VOLLEY", titleCenterX, 74);
+    ctx.fillText("DANS LES ÉCOLES", titleCenterX, 112);
+
+    // Pastille HORIZON 2028
+    const pillW = 246;
+    const pillH = 38;
+    const pillX = titleCenterX - pillW / 2;
+    const pillY = 126;
+    ctx.fillStyle = "#c62828";
+    drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 19);
+    ctx.fill();
+    ctx.strokeStyle = "#f5b800";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 22px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.fillText("HORIZON 2028", titleCenterX, pillY + 27);
+
+    // Zone PHOTO à gauche (format portrait 3:4, crop centré haut)
+    const photoX = 40;
+    const photoY = 208;
+    const photoW = 285;
+    const photoH = 380;
+
+    // Halo doré + bordure verte
+    ctx.save();
+    drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 18);
+    ctx.clip();
+    const imgRatio = photoImg.width / photoImg.height;
+    const boxRatio = photoW / photoH;
+    let drawW, drawH, drawX, drawY;
+    if (imgRatio > boxRatio) {
+      drawH = photoH;
+      drawW = photoH * imgRatio;
+      drawX = photoX - (drawW - photoW) / 2;
+      drawY = photoY;
+    } else {
+      drawW = photoW;
+      drawH = photoW / imgRatio;
+      drawX = photoX;
+      drawY = photoY - (drawH - photoH) * 0.2;
+    }
+    ctx.drawImage(photoImg, drawX, drawY, drawW, drawH);
+    ctx.restore();
+
+    ctx.strokeStyle = "#0e6b35";
+    ctx.lineWidth = 6;
+    drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 18);
+    ctx.stroke();
+
+    // 4 champs à droite : CENTRE, NOM, PRÉNOM, ÂGE
+    const fields = [
+      { label: "CENTRE :", value: item.centre },
+      { label: "NOM :", value: item.nom },
+      { label: "PRÉNOM :", value: item.prenom },
+      { label: "ÂGE :", value: item.age },
+    ];
+
+    const fieldStartX = 364;
+    const fieldEndX = W - 40;
+    let fieldY = 266;
+    const fieldStep = 86;
+
+    ctx.textAlign = "left";
+    fields.forEach((f) => {
+      ctx.fillStyle = "#0e6b35";
+      ctx.font = "800 26px 'Outfit', 'Segoe UI', sans-serif";
+      ctx.fillText(f.label, fieldStartX, fieldY);
+      const labelW = ctx.measureText(f.label).width + 14;
+
+      ctx.fillStyle = "#0f172a";
+      drawFittedText(
+        ctx,
+        f.value,
+        fieldStartX + labelW,
+        fieldY,
+        fieldEndX - (fieldStartX + labelW),
+        29,
+        "'Inter', 'Segoe UI', sans-serif",
+        "700"
+      );
+
+      // Ligne pointillée sous chaque champ
+      ctx.save();
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.moveTo(fieldStartX, fieldY + 14);
+      ctx.lineTo(fieldEndX, fieldY + 14);
+      ctx.stroke();
+      ctx.restore();
+
+      fieldY += fieldStep;
+    });
+
+    // Bas du badge : catégorie discrète + LE BUREAU
+    ctx.fillStyle = "#64748b";
+    ctx.font = "700 20px 'Inter', 'Segoe UI', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(item.catTitle, 42, H - 36);
+
+    const bureauCenterX = 720;
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bureauCenterX - 135, H - 68);
+    ctx.lineTo(bureauCenterX + 135, H - 68);
+    ctx.stroke();
+
+    ctx.fillStyle = "#0e6b35";
+    ctx.font = "800 26px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("LE BUREAU", bureauCenterX, H - 36);
+
+    // Bandeau inférieur tricolore
+    ctx.fillStyle = "#0e6b35";
+    ctx.fillRect(0, H - 12, W * 0.34, 12);
+    ctx.fillStyle = "#c62828";
+    ctx.fillRect(W * 0.34, H - 12, W * 0.33, 12);
+    ctx.fillStyle = "#f5b800";
+    ctx.fillRect(W * 0.67, H - 12, W * 0.33, 12);
+
+    ctx.restore();
+
+    // Bordure extérieure verte
+    ctx.strokeStyle = "#0e6b35";
+    ctx.lineWidth = 8;
+    drawRoundedRectPath(ctx, 4, 4, W - 8, H - 8, 28);
+    ctx.stroke();
+
+    const safeFile = `${item.nom}_${item.prenom}`
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9_-]+/g, "_")
+      .replace(/^_|_$/g, "");
+
+    const link = document.createElement("a");
+    link.download = `Badge_AVEC_${safeFile || idx + 1}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  } catch (err) {
+    console.error("Erreur génération PNG badge:", err);
+    alert("Impossible de générer l'image PNG du badge.");
+  }
 }
 
 function escapeHtml(str) {

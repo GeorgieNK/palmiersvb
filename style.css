@@ -448,6 +448,17 @@ button:disabled,
   box-shadow: 0 5px 14px rgba(217, 155, 24, 0.38);
 }
 
+.btn-palm {
+  background: linear-gradient(135deg, #0e6b35, #1b8a49);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(14, 107, 53, 0.26);
+}
+
+.btn-palm:hover {
+  box-shadow: 0 5px 14px rgba(14, 107, 53, 0.36);
+}
+
 .btn-outline {
   background: #ffffff;
   color: var(--navy-900);
@@ -1169,6 +1180,343 @@ input[type="file"] {
   border: 1px solid var(--border);
 }
 
+/* ==================== GÉNÉRATEUR DE BADGES A.V.EC ==================== */
+.modal-badges {
+  max-width: 1120px;
+  max-height: 94vh;
+}
+
+.badges-modal-header {
+  background: linear-gradient(135deg, #0b5128 0%, #0e6b35 60%, #157d40 100%);
+  border-bottom: 3px solid #f5b800;
+}
+
+.badges-modal-body {
+  text-align: left;
+  background: #f1f5f9;
+  padding: 18px 20px 24px;
+}
+
+.badges-controls {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.badges-control-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.badges-control-group input,
+.badges-control-group select {
+  padding: 7px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--text-900);
+  background: #f8fbff;
+}
+
+.badges-control-group input {
+  min-width: 230px;
+}
+
+.badges-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-600);
+  cursor: pointer;
+}
+
+.badges-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: #0e6b35;
+}
+
+.badges-actions-right {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badges-tip {
+  margin: 0 0 16px;
+  font-size: 0.82rem;
+  color: var(--text-600);
+}
+
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(430px, 1fr));
+  gap: 20px;
+  justify-items: center;
+}
+
+.badge-wrapper {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.badge-wrapper.badge-excluded .avec-badge {
+  opacity: 0.4;
+  filter: grayscale(0.7);
+}
+
+/* Le badge lui-même : fidèle au modèle A.V.EC Horizon 2028 */
+.avec-badge {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 90 / 58;
+  background: #ffffff;
+  border: 2px solid #0e6b35;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 10px 26px rgba(9, 35, 68, 0.14);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.avec-badge-top-bar {
+  height: 5px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #0e6b35 0%,
+    #0e6b35 34%,
+    #c62828 34%,
+    #c62828 67%,
+    #f5b800 67%,
+    #f5b800 100%
+  );
+  flex-shrink: 0;
+}
+
+.avec-badge-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 6px;
+  border-bottom: 1.5px solid #e2ebe5;
+  background: linear-gradient(90deg, #ffffff 0%, #f6fbf8 100%);
+}
+
+.avec-badge-logo {
+  height: 50px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.avec-badge-titles {
+  flex: 1;
+  text-align: center;
+  line-height: 1.18;
+}
+
+.avec-badge-org {
+  font-family: 'Outfit', 'Segoe UI', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #0e6b35;
+  letter-spacing: 0.35px;
+  text-transform: uppercase;
+}
+
+.avec-badge-horizon {
+  display: inline-block;
+  margin-top: 3px;
+  font-family: 'Outfit', 'Segoe UI', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  color: #ffffff;
+  background: #c62828;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid #f5b800;
+}
+
+.avec-badge-body {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 10px 14px 6px;
+  min-height: 0;
+}
+
+.avec-badge-photo-box {
+  width: 30%;
+  max-width: 118px;
+  aspect-ratio: 3 / 4;
+  align-self: center;
+  border: 2.5px solid #0e6b35;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f1f5f9;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12), 0 0 0 2px rgba(245, 184, 0, 0.45);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avec-badge-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.avec-badge-fields {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.avec-field-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  border-bottom: 1.5px dotted #cbd5e1;
+  padding-bottom: 3px;
+}
+
+.avec-field-label {
+  font-family: 'Outfit', 'Segoe UI', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0e6b35;
+  letter-spacing: 0.35px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.avec-field-value {
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0f172a;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+.avec-field-value[contenteditable="true"]:hover {
+  background: #fef9e7;
+  outline: 1px dashed #d99b18;
+}
+
+.avec-field-value[contenteditable="true"]:focus {
+  background: #ffffff;
+  outline: 1.5px solid #0e6b35;
+  white-space: normal;
+}
+
+.avec-badge-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 16px 7px;
+}
+
+.avec-badge-cat-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.3px;
+}
+
+.avec-badge-bureau {
+  font-family: 'Outfit', 'Segoe UI', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #0e6b35;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  border-top: 1px solid #cbd5e1;
+  padding-top: 2px;
+  min-width: 110px;
+  text-align: center;
+}
+
+.avec-badge-bottom-bar {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #0e6b35 0%,
+    #0e6b35 34%,
+    #c62828 34%,
+    #c62828 67%,
+    #f5b800 67%,
+    #f5b800 100%
+  );
+  flex-shrink: 0;
+}
+
+.badge-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.badge-include-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-600);
+  cursor: pointer;
+}
+
+.badge-include-check input {
+  width: 15px;
+  height: 15px;
+  accent-color: #0e6b35;
+}
+
+.btn-badge-png {
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  border-radius: 8px;
+}
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1020px) {
   .stats-grid {
@@ -1179,6 +1527,19 @@ input[type="file"] {
 @media (max-width: 640px) {
   .stats-grid {
     grid-template-columns: 1fr;
+  }
+  .badges-grid {
+    grid-template-columns: 1fr;
+  }
+  .avec-badge-logo {
+    height: 38px;
+  }
+  .avec-badge-org {
+    font-size: 0.72rem;
+  }
+  .avec-field-label,
+  .avec-field-value {
+    font-size: 0.72rem;
   }
 }
 
@@ -1215,6 +1576,13 @@ input[type="file"] {
   .profile-badges {
     justify-content: center;
   }
+  .badges-control-group input {
+    min-width: 160px;
+  }
+  .badges-actions-right {
+    margin-left: 0;
+    width: 100%;
+  }
 }
 
 /* ==================== PRINT ==================== */
@@ -1237,5 +1605,91 @@ input[type="file"] {
   .stat-card {
     box-shadow: none;
     border: 1px solid #999;
+  }
+
+  /* Impression dédiée uniquement aux badges A.V.EC (8 badges par page A4) */
+  body.printing-badges > header,
+  body.printing-badges > main,
+  body.printing-badges #playerModal,
+  body.printing-badges #addPlayerModal,
+  body.printing-badges #docModal {
+    display: none !important;
+  }
+
+  body.printing-badges #badgesModal {
+    display: block !important;
+    position: static !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+  }
+
+  body.printing-badges .modal-badges {
+    max-width: none !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.printing-badges .badges-modal-header,
+  body.printing-badges .badges-controls,
+  body.printing-badges .badges-tip,
+  body.printing-badges .badge-card-actions,
+  body.printing-badges .badge-wrapper.badge-excluded {
+    display: none !important;
+  }
+
+  body.printing-badges .badges-modal-body {
+    background: #ffffff !important;
+    padding: 4mm !important;
+    overflow: visible !important;
+  }
+
+  body.printing-badges .badges-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 92mm) !important;
+    gap: 6mm !important;
+    justify-content: center !important;
+  }
+
+  body.printing-badges .badge-wrapper {
+    max-width: none !important;
+    width: 92mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.printing-badges .avec-badge {
+    width: 92mm !important;
+    height: 59mm !important;
+    box-shadow: none !important;
+    border-radius: 4mm !important;
+    border: 1.5pt solid #0e6b35 !important;
+  }
+
+  body.printing-badges .avec-badge-logo {
+    height: 11.5mm !important;
+  }
+
+  body.printing-badges .avec-badge-org {
+    font-size: 8.5pt !important;
+  }
+
+  body.printing-badges .avec-badge-horizon {
+    font-size: 6.8pt !important;
+  }
+
+  body.printing-badges .avec-field-label {
+    font-size: 7pt !important;
+  }
+
+  body.printing-badges .avec-field-value {
+    font-size: 8pt !important;
+  }
+
+  body.printing-badges .avec-badge-bureau {
+    font-size: 7.2pt !important;
   }
 }
