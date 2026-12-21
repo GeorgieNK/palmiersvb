@@ -1448,7 +1448,7 @@ input[type="file"] {
 .avec-badge-footer {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   padding: 2px 16px 7px;
 }
 

@@ -1388,8 +1388,8 @@ async function downloadBadgePng(idx) {
       fieldY += fieldStep;
     });
 
-    // Bas du badge : LE BUREAU
-    const bureauCenterX = W / 2;
+    // Bas du badge : LE BUREAU (aligné à droite)
+    const bureauCenterX = W - 180;
     ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 2;
     ctx.beginPath();
