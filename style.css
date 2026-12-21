@@ -1448,15 +1448,8 @@ input[type="file"] {
 .avec-badge-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   padding: 2px 16px 7px;
-}
-
-.avec-badge-cat-tag {
-  font-size: 0.66rem;
-  font-weight: 700;
-  color: #64748b;
-  letter-spacing: 0.3px;
 }
 
 .avec-badge-bureau {

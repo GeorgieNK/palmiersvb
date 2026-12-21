@@ -1135,7 +1135,6 @@ function renderBadgesGrid() {
             </div>
           </div>
           <div class="avec-badge-footer">
-            <span class="avec-badge-cat-tag">${escapeHtml(item.catTitle)}</span>
             <span class="avec-badge-bureau">LE BUREAU</span>
           </div>
           <div class="avec-badge-bottom-bar"></div>
@@ -1389,13 +1388,8 @@ async function downloadBadgePng(idx) {
       fieldY += fieldStep;
     });
 
-    // Bas du badge : catégorie discrète + LE BUREAU
-    ctx.fillStyle = "#64748b";
-    ctx.font = "700 20px 'Inter', 'Segoe UI', sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText(item.catTitle, 42, H - 36);
-
-    const bureauCenterX = 720;
+    // Bas du badge : LE BUREAU
+    const bureauCenterX = W / 2;
     ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 2;
     ctx.beginPath();
