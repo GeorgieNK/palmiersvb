@@ -1053,8 +1053,10 @@ function buildBadgeItems() {
         photoUrl: getDocUrl(p.photoImg),
         centre,
         faitLe,
+        matricule: "",
         nom,
         prenom,
+        dob: String(p.dob || "").trim(),
         age: ageText,
         fullName: p.nom,
         included: true,
@@ -1105,12 +1107,22 @@ function renderBadgesGrid() {
             <img src="logo-avec.jpg" alt="Logo A.V.EC" class="avec-badge-logo">
             <div class="avec-badge-titles">
               <div class="avec-badge-org">ASSOCIATION POUR LE VOLLEY<br>DANS LES ÉCOLES</div>
-              <div class="avec-badge-horizon">HORIZON 2028</div>
+              <div class="avec-badge-pills">
+                <span class="avec-badge-horizon">HORIZON 2028</span>
+                <span class="avec-badge-season">2026/2027</span>
+              </div>
             </div>
           </div>
           <div class="avec-badge-body">
-            <div class="avec-badge-photo-box">
-              <img src="${item.photoUrl}" alt="Photo de ${escapeHtml(item.fullName)}">
+            <div class="avec-badge-photo-col">
+              <div class="avec-badge-photo-box">
+                <img src="${item.photoUrl}" alt="Photo de ${escapeHtml(item.fullName)}">
+              </div>
+              <div class="avec-matricule-row">
+                <span class="avec-matricule-label">Matricule :</span>
+                <span class="avec-matricule-val" contenteditable="true" spellcheck="false"
+                      oninput="onBadgeFieldEdit(${idx}, 'matricule', this.textContent)">${escapeHtml(item.matricule)}</span>
+              </div>
             </div>
             <div class="avec-badge-fields">
               <div class="avec-field-row">
@@ -1128,6 +1140,11 @@ function renderBadgesGrid() {
                 <span class="avec-field-label">PRÉNOM :</span>
                 <span class="avec-field-value" contenteditable="true" spellcheck="false"
                       oninput="onBadgeFieldEdit(${idx}, 'prenom', this.textContent)">${escapeHtml(item.prenom)}</span>
+              </div>
+              <div class="avec-field-row">
+                <span class="avec-field-label">DATE DE NAISSANCE :</span>
+                <span class="avec-field-value" contenteditable="true" spellcheck="false"
+                      oninput="onBadgeFieldEdit(${idx}, 'dob', this.textContent)">${escapeHtml(item.dob)}</span>
               </div>
               <div class="avec-field-row">
                 <span class="avec-field-label">ÂGE :</span>
@@ -1329,26 +1346,41 @@ async function downloadBadgePng(idx) {
     ctx.fillText("ASSOCIATION POUR LE VOLLEY", titleCenterX, 66);
     ctx.fillText("DANS LES ÉCOLES", titleCenterX, 102);
 
-    // Pastille HORIZON 2028
-    const pillW = 240;
-    const pillH = 36;
-    const pillX = titleCenterX - pillW / 2;
+    // Pastilles HORIZON 2028 + 2026/2027
+    const pill1W = 224;
+    const pill2W = 168;
+    const pillGap = 16;
+    const pillH = 34;
+    const pillsTotalW = pill1W + pillGap + pill2W;
+    const pill1X = titleCenterX - pillsTotalW / 2;
+    const pill2X = pill1X + pill1W + pillGap;
     const pillY = 114;
+
     ctx.fillStyle = "#c62828";
-    drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 18);
+    drawRoundedRectPath(ctx, pill1X, pillY, pill1W, pillH, 17);
     ctx.fill();
     ctx.strokeStyle = "#f5b800";
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "800 21px 'Outfit', 'Segoe UI', sans-serif";
-    ctx.fillText("HORIZON 2028", titleCenterX, pillY + 25);
+    ctx.font = "800 20px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.fillText("HORIZON 2028", pill1X + pill1W / 2, pillY + 24);
 
-    // Zone PHOTO à gauche (format portrait 3:4, crop centré haut)
+    ctx.fillStyle = "#0e6b35";
+    drawRoundedRectPath(ctx, pill2X, pillY, pill2W, pillH, 17);
+    ctx.fill();
+    ctx.strokeStyle = "#f5b800";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 20px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.fillText("2026/2027", pill2X + pill2W / 2, pillY + 24);
+
+    // Zone PHOTO à gauche + Matricule en dessous
     const photoX = 38;
-    const photoY = 178;
-    const photoW = 234;
-    const photoH = 312;
+    const photoY = 176;
+    const photoW = 220;
+    const photoH = 278;
 
     ctx.save();
     drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 16);
@@ -1375,25 +1407,56 @@ async function downloadBadgePng(idx) {
     drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 16);
     ctx.stroke();
 
-    // 4 champs à droite : CENTRE, NOM, PRÉNOM, ÂGE
+    // Ligne Matricule juste sous la photo
+    const matY = 488;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#0e6b35";
+    ctx.font = "800 21px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.fillText("Matricule :", photoX, matY);
+    const matLabelW = ctx.measureText("Matricule :").width + 8;
+    if (item.matricule) {
+      ctx.fillStyle = "#0f172a";
+      drawFittedText(
+        ctx,
+        item.matricule,
+        photoX + matLabelW,
+        matY,
+        photoW - matLabelW,
+        21,
+        "'Inter', 'Segoe UI', sans-serif",
+        "700"
+      );
+    }
+    ctx.save();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(photoX, matY + 7);
+    ctx.lineTo(photoX + photoW, matY + 7);
+    ctx.stroke();
+    ctx.restore();
+
+    // 5 champs à droite : CENTRE, NOM, PRÉNOM, DATE DE NAISSANCE, ÂGE
     const fields = [
       { label: "CENTRE :", value: item.centre },
       { label: "NOM :", value: item.nom },
       { label: "PRÉNOM :", value: item.prenom },
+      { label: "DATE DE NAISSANCE :", value: item.dob },
       { label: "ÂGE :", value: item.age },
     ];
 
-    const fieldStartX = 310;
+    const fieldStartX = 294;
     const fieldEndX = W - 40;
-    let fieldY = 230;
-    const fieldStep = 74;
+    let fieldY = 210;
+    const fieldStep = 66;
 
     ctx.textAlign = "left";
     fields.forEach((f) => {
       ctx.fillStyle = "#0e6b35";
-      ctx.font = "800 25px 'Outfit', 'Segoe UI', sans-serif";
+      ctx.font = "800 22px 'Outfit', 'Segoe UI', sans-serif";
       ctx.fillText(f.label, fieldStartX, fieldY);
-      const labelW = ctx.measureText(f.label).width + 14;
+      const labelW = ctx.measureText(f.label).width + 12;
 
       ctx.fillStyle = "#0f172a";
       drawFittedText(
@@ -1402,7 +1465,7 @@ async function downloadBadgePng(idx) {
         fieldStartX + labelW,
         fieldY,
         fieldEndX - (fieldStartX + labelW),
-        28,
+        25,
         "'Inter', 'Segoe UI', sans-serif",
         "700"
       );
@@ -1410,11 +1473,11 @@ async function downloadBadgePng(idx) {
       // Ligne pointillée sous chaque champ
       ctx.save();
       ctx.strokeStyle = "#cbd5e1";
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2.2;
       ctx.setLineDash([5, 6]);
       ctx.beginPath();
-      ctx.moveTo(fieldStartX, fieldY + 13);
-      ctx.lineTo(fieldEndX, fieldY + 13);
+      ctx.moveTo(fieldStartX, fieldY + 11);
+      ctx.lineTo(fieldEndX, fieldY + 11);
       ctx.stroke();
       ctx.restore();
 
