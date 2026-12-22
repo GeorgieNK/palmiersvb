@@ -1376,11 +1376,11 @@ async function downloadBadgePng(idx) {
     ctx.font = "800 20px 'Outfit', 'Segoe UI', sans-serif";
     ctx.fillText("2026/2027", pill2X + pill2W / 2, pillY + 24);
 
-    // Zone PHOTO à gauche + Matricule en dessous
-    const photoX = 38;
-    const photoY = 176;
-    const photoW = 220;
-    const photoH = 278;
+    // Zone PHOTO à gauche + espace Matricule bien dégagé en dessous
+    const photoX = 46;
+    const photoY = 172;
+    const photoW = 202;
+    const photoH = 248;
 
     ctx.save();
     drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 16);
@@ -1407,33 +1407,38 @@ async function downloadBadgePng(idx) {
     drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 16);
     ctx.stroke();
 
-    // Ligne Matricule juste sous la photo
-    const matY = 488;
+    // Bloc MATRICULE bien descendu sous la photo avec espace d'écriture complet
+    const matX = 36;
+    const matW = 222;
+    const matLabelY = 454;
+    const matLineY = 496;
     ctx.textAlign = "left";
     ctx.fillStyle = "#0e6b35";
-    ctx.font = "800 21px 'Outfit', 'Segoe UI', sans-serif";
-    ctx.fillText("Matricule :", photoX, matY);
-    const matLabelW = ctx.measureText("Matricule :").width + 8;
+    ctx.font = "800 18px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.fillText("MATRICULE :", matX, matLabelY);
+
     if (item.matricule) {
       ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "center";
       drawFittedText(
         ctx,
         item.matricule,
-        photoX + matLabelW,
-        matY,
-        photoW - matLabelW,
-        21,
+        matX + matW / 2,
+        matLineY - 8,
+        matW - 8,
+        22,
         "'Inter', 'Segoe UI', sans-serif",
         "700"
       );
     }
+
     ctx.save();
     ctx.strokeStyle = "#64748b";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([4, 5]);
     ctx.beginPath();
-    ctx.moveTo(photoX, matY + 7);
-    ctx.lineTo(photoX + photoW, matY + 7);
+    ctx.moveTo(matX, matLineY);
+    ctx.lineTo(matX + matW, matLineY);
     ctx.stroke();
     ctx.restore();
 

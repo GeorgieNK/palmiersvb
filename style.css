@@ -1395,18 +1395,18 @@ input[type="file"] {
 }
 
 .avec-badge-photo-col {
-  width: 24%;
-  max-width: 96px;
+  width: 25%;
+  max-width: 104px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
 }
 
 .avec-badge-photo-box {
-  width: 100%;
-  aspect-ratio: 3 / 4;
+  width: 86%;
+  aspect-ratio: 3 / 3.65;
   border: 2.5px solid #0e6b35;
   border-radius: 8px;
   overflow: hidden;
@@ -1420,29 +1420,34 @@ input[type="file"] {
 .avec-matricule-row {
   width: 100%;
   display: flex;
-  align-items: baseline;
-  gap: 3px;
-  font-size: 0.62rem;
-  border-bottom: 1.5px dotted #64748b;
-  padding-bottom: 1px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: 2px;
 }
 
 .avec-matricule-label {
   font-family: 'Outfit', 'Segoe UI', sans-serif;
+  font-size: 0.58rem;
   font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
   color: #0e6b35;
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
 .avec-matricule-val {
-  flex: 1;
-  min-width: 18px;
+  width: 100%;
+  min-height: 19px;
+  font-size: 0.72rem;
   font-weight: 700;
   color: #0f172a;
   text-align: center;
+  border-bottom: 1.5px dotted #64748b;
+  padding: 2px 4px 1px;
+  line-height: 1.2;
   outline: none;
-  border-radius: 3px;
+  border-radius: 3px 3px 0 0;
 }
 
 .avec-matricule-val[contenteditable="true"]:hover {
@@ -1866,8 +1871,17 @@ input[type="file"] {
     font-size: 7.2pt !important;
   }
 
-  body.printing-badges .avec-matricule-row {
-    font-size: 5.8pt !important;
+  body.printing-badges .avec-badge-photo-col {
+    gap: 2mm !important;
+  }
+
+  body.printing-badges .avec-matricule-label {
+    font-size: 5.2pt !important;
+  }
+
+  body.printing-badges .avec-matricule-val {
+    min-height: 4.6mm !important;
+    font-size: 6.8pt !important;
   }
 
   body.printing-badges .avec-badge-sign {
