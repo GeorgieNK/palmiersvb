@@ -1137,23 +1137,27 @@ function renderBadgesGrid() {
             </div>
           </div>
           <div class="avec-badge-footer">
-            <div class="avec-badge-partners">
-              <span class="avec-partner-box avec-partner-nac">
-                <img src="logo-nac.jpg" alt="NAC Production">
-              </span>
-              <span class="avec-partner-sep" aria-hidden="true"></span>
-              <span class="avec-partner-box avec-partner-kym">
-                <img src="logo-kym.png" alt="KYM Store">
-              </span>
+            <div class="avec-badge-partners-col">
+              <span class="avec-partners-label">Partenaires</span>
+              <div class="avec-badge-partners">
+                <span class="avec-partner-box avec-partner-nac">
+                  <img src="logo-nac.jpg" alt="NAC Production">
+                </span>
+                <span class="avec-partner-sep" aria-hidden="true"></span>
+                <span class="avec-partner-box avec-partner-kym">
+                  <img src="logo-kym.png" alt="KYM Store">
+                </span>
+              </div>
             </div>
             <div class="avec-badge-sign">
               <div class="avec-badge-date-row">
-                <span>Douala, fait le</span>
+                <span>Fait à Douala, le</span>
                 <span class="avec-badge-date-val" contenteditable="true" spellcheck="false"
                       data-badge-date="${idx}"
                       oninput="onBadgeFieldEdit(${idx}, 'faitLe', this.textContent)">${escapeHtml(item.faitLe)}</span>
               </div>
               <span class="avec-badge-bureau">LE BUREAU</span>
+              <div class="avec-badge-sign-box" aria-label="Espace signature du Président"></div>
             </div>
           </div>
           <div class="avec-badge-bottom-bar"></div>
@@ -1276,7 +1280,7 @@ async function downloadBadgePng(idx) {
     ]);
 
     const W = 1080;
-    const H = 696;
+    const H = 752;
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -1302,17 +1306,17 @@ async function downloadBadgePng(idx) {
     headerGrad.addColorStop(0, "#ffffff");
     headerGrad.addColorStop(1, "#f4fbf7");
     ctx.fillStyle = headerGrad;
-    ctx.fillRect(0, 14, W, 158);
+    ctx.fillRect(0, 14, W, 146);
 
     ctx.strokeStyle = "#dce8e0";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(0, 172);
-    ctx.lineTo(W, 172);
+    ctx.moveTo(0, 160);
+    ctx.lineTo(W, 160);
     ctx.stroke();
 
     // Logo A.V.EC en haut à gauche
-    const logoMaxH = 132;
+    const logoMaxH = 122;
     const logoRatio = logoImg.width / logoImg.height;
     const logoW = logoMaxH * logoRatio;
     ctx.drawImage(logoImg, 32, 24, logoW, logoMaxH);
@@ -1321,30 +1325,30 @@ async function downloadBadgePng(idx) {
     const titleCenterX = 32 + logoW + (W - (32 + logoW) - 24) / 2;
     ctx.textAlign = "center";
     ctx.fillStyle = "#0e6b35";
-    ctx.font = "800 32px 'Outfit', 'Segoe UI', sans-serif";
-    ctx.fillText("ASSOCIATION POUR LE VOLLEY", titleCenterX, 72);
-    ctx.fillText("DANS LES ÉCOLES", titleCenterX, 110);
+    ctx.font = "800 31px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.fillText("ASSOCIATION POUR LE VOLLEY", titleCenterX, 66);
+    ctx.fillText("DANS LES ÉCOLES", titleCenterX, 102);
 
     // Pastille HORIZON 2028
-    const pillW = 246;
-    const pillH = 38;
+    const pillW = 240;
+    const pillH = 36;
     const pillX = titleCenterX - pillW / 2;
-    const pillY = 122;
+    const pillY = 114;
     ctx.fillStyle = "#c62828";
-    drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 19);
+    drawRoundedRectPath(ctx, pillX, pillY, pillW, pillH, 18);
     ctx.fill();
     ctx.strokeStyle = "#f5b800";
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "800 22px 'Outfit', 'Segoe UI', sans-serif";
-    ctx.fillText("HORIZON 2028", titleCenterX, pillY + 27);
+    ctx.font = "800 21px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.fillText("HORIZON 2028", titleCenterX, pillY + 25);
 
     // Zone PHOTO à gauche (format portrait 3:4, crop centré haut)
     const photoX = 38;
-    const photoY = 188;
-    const photoW = 248;
-    const photoH = 330;
+    const photoY = 178;
+    const photoW = 234;
+    const photoH = 312;
 
     ctx.save();
     drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 16);
@@ -1379,10 +1383,10 @@ async function downloadBadgePng(idx) {
       { label: "ÂGE :", value: item.age },
     ];
 
-    const fieldStartX = 324;
+    const fieldStartX = 310;
     const fieldEndX = W - 40;
-    let fieldY = 242;
-    const fieldStep = 76;
+    let fieldY = 230;
+    const fieldStep = 74;
 
     ctx.textAlign = "left";
     fields.forEach((f) => {
@@ -1417,11 +1421,27 @@ async function downloadBadgePng(idx) {
       fieldY += fieldStep;
     });
 
-    // Bas du badge à gauche : Logos partenaires (NAC Production + KYM STORE)
-    const partnerH = 70;
-    const partnerY = H - 98;
+    // Zone pied de carte officielle (Partenaires à gauche + Date & Signature Président à droite)
+    const footerTopY = 510;
+    ctx.fillStyle = "#f7fbf9";
+    ctx.fillRect(0, footerTopY, W, H - footerTopY - 12);
+    ctx.strokeStyle = "#e2ebe5";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, footerTopY);
+    ctx.lineTo(W, footerTopY);
+    ctx.stroke();
+
+    // Bas à gauche : Libellé "PARTENAIRES" + NAC Production | KYM STORE
+    const partnerH = 74;
+    const partnerY = H - 102;
     const nacW = Math.round(partnerH * (nacImg.width / nacImg.height));
     const nacX = 38;
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "700 17px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("PARTENAIRES", nacX, partnerY - 14);
 
     ctx.save();
     drawRoundedRectPath(ctx, nacX, partnerY, nacW, partnerH, 12);
@@ -1429,7 +1449,6 @@ async function downloadBadgePng(idx) {
     ctx.drawImage(nacImg, nacX, partnerY, nacW, partnerH);
     ctx.restore();
 
-    // Séparateur vertical discret
     const sepX = nacX + nacW + 16;
     ctx.strokeStyle = "#d5e0db";
     ctx.lineWidth = 2;
@@ -1438,7 +1457,6 @@ async function downloadBadgePng(idx) {
     ctx.lineTo(sepX, partnerY + partnerH - 12);
     ctx.stroke();
 
-    // Logo KYM STORE dans un cadre blanc propre
     const kymPadX = 12;
     const kymPadY = 7;
     const kymInnerH = partnerH - kymPadY * 2;
@@ -1454,25 +1472,31 @@ async function downloadBadgePng(idx) {
     ctx.stroke();
     ctx.drawImage(kymImg, kymX + kymPadX, partnerY + kymPadY, kymInnerW, kymInnerH);
 
-    // Bas du badge à droite : "Douala, fait le ..." + "LE BUREAU"
-    const signRightX = W - 40;
-    const dateLineW = 210;
-    const dateLineStartX = signRightX - dateLineW;
-    const dateY = H - 84;
+    // Bas à droite : "Fait à Douala, le ..." + "LE BUREAU" + Cadre Signature du Président
+    const signBoxW = 420;
+    const signBoxX = W - 40 - signBoxW;
+    const signCenterX = signBoxX + signBoxW / 2;
+
+    const dateY = 548;
+    const dateLineW = 190;
+    const dateLabel = "Fait à Douala, le";
+    ctx.font = "600 21px 'Inter', 'Segoe UI', sans-serif";
+    const dateLabelW = ctx.measureText(dateLabel).width;
+    const totalDateW = dateLabelW + 12 + dateLineW;
+    const dateStartX = signCenterX - totalDateW / 2;
 
     ctx.fillStyle = "#334155";
-    ctx.font = "600 22px 'Inter', 'Segoe UI', sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText("Douala, fait le", dateLineStartX - 10, dateY);
+    ctx.textAlign = "left";
+    ctx.fillText(dateLabel, dateStartX, dateY);
 
-    // Ligne pointillée pour la date
+    const lineStartX = dateStartX + dateLabelW + 12;
     ctx.save();
     ctx.strokeStyle = "#64748b";
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.2;
     ctx.setLineDash([4, 5]);
     ctx.beginPath();
-    ctx.moveTo(dateLineStartX, dateY + 6);
-    ctx.lineTo(signRightX, dateY + 6);
+    ctx.moveTo(lineStartX, dateY + 6);
+    ctx.lineTo(lineStartX + dateLineW, dateY + 6);
     ctx.stroke();
     ctx.restore();
 
@@ -1482,20 +1506,34 @@ async function downloadBadgePng(idx) {
       drawFittedText(
         ctx,
         item.faitLe,
-        dateLineStartX + dateLineW / 2,
+        lineStartX + dateLineW / 2,
         dateY,
         dateLineW - 8,
-        22,
+        21,
         "'Inter', 'Segoe UI', sans-serif",
         "700"
       );
     }
 
-    const bureauCenterX = dateLineStartX + dateLineW / 2;
+    // Titre LE BUREAU au-dessus de l'espace signature
     ctx.fillStyle = "#0e6b35";
-    ctx.font = "800 25px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.font = "800 23px 'Outfit', 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("LE BUREAU", bureauCenterX, H - 34);
+    ctx.fillText("LE BUREAU", signCenterX, 588);
+
+    // Espace blanc dédié à la signature et au cachet du Président
+    const signRectY = 600;
+    const signRectH = 120;
+    ctx.fillStyle = "#ffffff";
+    drawRoundedRectPath(ctx, signBoxX, signRectY, signBoxW, signRectH, 12);
+    ctx.fill();
+    ctx.save();
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    drawRoundedRectPath(ctx, signBoxX, signRectY, signBoxW, signRectH, 12);
+    ctx.stroke();
+    ctx.restore();
 
     // Bandeau inférieur tricolore
     ctx.fillStyle = "#0e6b35";
