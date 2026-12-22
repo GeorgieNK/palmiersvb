@@ -164,6 +164,10 @@
           <input type="text" id="badgeCentreInput" value="Palmiers Volley-Ball Académie" oninput="updateAllBadgeCentres(this.value)">
         </div>
         <div class="badges-control-group">
+          <label for="badgeDateInput">Fait le :</label>
+          <input type="text" id="badgeDateInput" class="badge-date-input" placeholder="Laisser vide ou saisir une date" oninput="updateAllBadgeDates(this.value)">
+        </div>
+        <div class="badges-control-group">
           <label for="badgeCatFilter">Catégorie :</label>
           <select id="badgeCatFilter" onchange="renderBadgesGrid()"></select>
         </div>

@@ -1025,6 +1025,7 @@ function clearSingleBadgeFilter() {
 
 function buildBadgeItems() {
   const centre = (document.getElementById("badgeCentreInput")?.value || "Palmiers Volley-Ball Académie").trim();
+  const faitLe = (document.getElementById("badgeDateInput")?.value || "").trim();
   const catFilter = document.getElementById("badgeCatFilter")?.value || "all";
   const dedupe = document.getElementById("badgeDedupeToggle")?.checked ?? true;
   const seenNames = new Set();
@@ -1051,6 +1052,7 @@ function buildBadgeItems() {
         catTitle: cat.title.replace(/^Catégories?\s+/i, ""),
         photoUrl: getDocUrl(p.photoImg),
         centre,
+        faitLe,
         nom,
         prenom,
         age: ageText,
@@ -1144,7 +1146,15 @@ function renderBadgesGrid() {
                 <img src="logo-kym.png" alt="KYM Store">
               </span>
             </div>
-            <span class="avec-badge-bureau">LE BUREAU</span>
+            <div class="avec-badge-sign">
+              <div class="avec-badge-date-row">
+                <span>Douala, fait le</span>
+                <span class="avec-badge-date-val" contenteditable="true" spellcheck="false"
+                      data-badge-date="${idx}"
+                      oninput="onBadgeFieldEdit(${idx}, 'faitLe', this.textContent)">${escapeHtml(item.faitLe)}</span>
+              </div>
+              <span class="avec-badge-bureau">LE BUREAU</span>
+            </div>
           </div>
           <div class="avec-badge-bottom-bar"></div>
         </div>
@@ -1173,6 +1183,15 @@ function updateAllBadgeCentres(val) {
   currentBadgeItems.forEach((item, idx) => {
     item.centre = clean;
     const el = document.querySelector(`[data-badge-centre="${idx}"]`);
+    if (el) el.textContent = clean;
+  });
+}
+
+function updateAllBadgeDates(val) {
+  const clean = String(val || "").trim();
+  currentBadgeItems.forEach((item, idx) => {
+    item.faitLe = clean;
+    const el = document.querySelector(`[data-badge-date="${idx}"]`);
     if (el) el.textContent = clean;
   });
 }
@@ -1323,9 +1342,9 @@ async function downloadBadgePng(idx) {
 
     // Zone PHOTO à gauche (format portrait 3:4, crop centré haut)
     const photoX = 38;
-    const photoY = 192;
-    const photoW = 258;
-    const photoH = 344;
+    const photoY = 188;
+    const photoW = 248;
+    const photoH = 330;
 
     ctx.save();
     drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 16);
@@ -1360,15 +1379,15 @@ async function downloadBadgePng(idx) {
       { label: "ÂGE :", value: item.age },
     ];
 
-    const fieldStartX = 334;
+    const fieldStartX = 324;
     const fieldEndX = W - 40;
-    let fieldY = 252;
-    const fieldStep = 82;
+    let fieldY = 242;
+    const fieldStep = 76;
 
     ctx.textAlign = "left";
     fields.forEach((f) => {
       ctx.fillStyle = "#0e6b35";
-      ctx.font = "800 26px 'Outfit', 'Segoe UI', sans-serif";
+      ctx.font = "800 25px 'Outfit', 'Segoe UI', sans-serif";
       ctx.fillText(f.label, fieldStartX, fieldY);
       const labelW = ctx.measureText(f.label).width + 14;
 
@@ -1379,7 +1398,7 @@ async function downloadBadgePng(idx) {
         fieldStartX + labelW,
         fieldY,
         fieldEndX - (fieldStartX + labelW),
-        29,
+        28,
         "'Inter', 'Segoe UI', sans-serif",
         "700"
       );
@@ -1390,8 +1409,8 @@ async function downloadBadgePng(idx) {
       ctx.lineWidth = 2.5;
       ctx.setLineDash([5, 6]);
       ctx.beginPath();
-      ctx.moveTo(fieldStartX, fieldY + 14);
-      ctx.lineTo(fieldEndX, fieldY + 14);
+      ctx.moveTo(fieldStartX, fieldY + 13);
+      ctx.lineTo(fieldEndX, fieldY + 13);
       ctx.stroke();
       ctx.restore();
 
@@ -1399,8 +1418,8 @@ async function downloadBadgePng(idx) {
     });
 
     // Bas du badge à gauche : Logos partenaires (NAC Production + KYM STORE)
-    const partnerH = 74;
-    const partnerY = H - 102;
+    const partnerH = 70;
+    const partnerY = H - 98;
     const nacW = Math.round(partnerH * (nacImg.width / nacImg.height));
     const nacX = 38;
 
@@ -1411,7 +1430,7 @@ async function downloadBadgePng(idx) {
     ctx.restore();
 
     // Séparateur vertical discret
-    const sepX = nacX + nacW + 18;
+    const sepX = nacX + nacW + 16;
     ctx.strokeStyle = "#d5e0db";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1421,11 +1440,11 @@ async function downloadBadgePng(idx) {
 
     // Logo KYM STORE dans un cadre blanc propre
     const kymPadX = 12;
-    const kymPadY = 8;
+    const kymPadY = 7;
     const kymInnerH = partnerH - kymPadY * 2;
     const kymInnerW = Math.round(kymInnerH * (kymImg.width / kymImg.height));
     const kymBoxW = kymInnerW + kymPadX * 2;
-    const kymX = sepX + 18;
+    const kymX = sepX + 16;
 
     ctx.fillStyle = "#ffffff";
     drawRoundedRectPath(ctx, kymX, partnerY, kymBoxW, partnerH, 12);
@@ -1435,19 +1454,48 @@ async function downloadBadgePng(idx) {
     ctx.stroke();
     ctx.drawImage(kymImg, kymX + kymPadX, partnerY + kymPadY, kymInnerW, kymInnerH);
 
-    // Bas du badge à droite : LE BUREAU
-    const bureauCenterX = W - 180;
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(bureauCenterX - 135, H - 68);
-    ctx.lineTo(bureauCenterX + 135, H - 68);
-    ctx.stroke();
+    // Bas du badge à droite : "Douala, fait le ..." + "LE BUREAU"
+    const signRightX = W - 40;
+    const dateLineW = 210;
+    const dateLineStartX = signRightX - dateLineW;
+    const dateY = H - 84;
 
+    ctx.fillStyle = "#334155";
+    ctx.font = "600 22px 'Inter', 'Segoe UI', sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("Douala, fait le", dateLineStartX - 10, dateY);
+
+    // Ligne pointillée pour la date
+    ctx.save();
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(dateLineStartX, dateY + 6);
+    ctx.lineTo(signRightX, dateY + 6);
+    ctx.stroke();
+    ctx.restore();
+
+    if (item.faitLe) {
+      ctx.fillStyle = "#0f172a";
+      ctx.textAlign = "center";
+      drawFittedText(
+        ctx,
+        item.faitLe,
+        dateLineStartX + dateLineW / 2,
+        dateY,
+        dateLineW - 8,
+        22,
+        "'Inter', 'Segoe UI', sans-serif",
+        "700"
+      );
+    }
+
+    const bureauCenterX = dateLineStartX + dateLineW / 2;
     ctx.fillStyle = "#0e6b35";
-    ctx.font = "800 26px 'Outfit', 'Segoe UI', sans-serif";
+    ctx.font = "800 25px 'Outfit', 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("LE BUREAU", bureauCenterX, H - 36);
+    ctx.fillText("LE BUREAU", bureauCenterX, H - 34);
 
     // Bandeau inférieur tricolore
     ctx.fillStyle = "#0e6b35";

@@ -1231,7 +1231,11 @@ input[type="file"] {
 }
 
 .badges-control-group input {
-  min-width: 230px;
+  min-width: 220px;
+}
+
+.badges-control-group input.badge-date-input {
+  min-width: 195px;
 }
 
 .badges-checkbox {
@@ -1365,13 +1369,13 @@ input[type="file"] {
   display: flex;
   align-items: stretch;
   gap: 14px;
-  padding: 8px 14px 4px;
+  padding: 6px 14px 2px;
   min-height: 0;
 }
 
 .avec-badge-photo-box {
-  width: 27%;
-  max-width: 104px;
+  width: 26%;
+  max-width: 100px;
   aspect-ratio: 3 / 4;
   align-self: center;
   border: 2.5px solid #0e6b35;
@@ -1398,7 +1402,7 @@ input[type="file"] {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 7px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -1450,17 +1454,17 @@ input[type="file"] {
   align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
-  padding: 4px 14px 8px;
+  padding: 2px 14px 7px;
 }
 
 .avec-badge-partners {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .avec-partner-box {
-  height: 30px;
+  height: 28px;
   border-radius: 6px;
   overflow: hidden;
   display: inline-flex;
@@ -1484,7 +1488,7 @@ input[type="file"] {
 .avec-partner-kym {
   background: #ffffff;
   border: 1px solid #dbe4ee;
-  padding: 3px 6px;
+  padding: 2px 6px;
 }
 
 .avec-partner-kym img {
@@ -1496,21 +1500,60 @@ input[type="file"] {
 
 .avec-partner-sep {
   width: 1px;
-  height: 20px;
+  height: 18px;
   background: #d5e0db;
+}
+
+.avec-badge-sign {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+
+.avec-badge-date-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #334155;
+  white-space: nowrap;
+}
+
+.avec-badge-date-val {
+  display: inline-block;
+  min-width: 78px;
+  border-bottom: 1.5px dotted #64748b;
+  color: #0f172a;
+  font-weight: 700;
+  text-align: center;
+  padding: 0 3px;
+  line-height: 1.15;
+}
+
+.avec-badge-date-val[contenteditable="true"]:hover {
+  background: #fef9e7;
+  outline: 1px dashed #d99b18;
+  border-radius: 3px;
+}
+
+.avec-badge-date-val[contenteditable="true"]:focus {
+  background: #ffffff;
+  outline: 1.5px solid #0e6b35;
+  border-radius: 3px;
 }
 
 .avec-badge-bureau {
   font-family: 'Outfit', 'Segoe UI', sans-serif;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 800;
   color: #0e6b35;
   letter-spacing: 0.9px;
   text-transform: uppercase;
-  border-top: 1px solid #cbd5e1;
-  padding-top: 2px;
-  min-width: 110px;
   text-align: center;
+  min-width: 118px;
 }
 
 .avec-badge-bottom-bar {
@@ -1731,15 +1774,23 @@ input[type="file"] {
   }
 
   body.printing-badges .avec-badge-bureau {
-    font-size: 7.2pt !important;
+    font-size: 7pt !important;
+  }
+
+  body.printing-badges .avec-badge-date-row {
+    font-size: 6.4pt !important;
+  }
+
+  body.printing-badges .avec-badge-date-val {
+    min-width: 16mm !important;
   }
 
   body.printing-badges .avec-partner-box {
-    height: 6.8mm !important;
+    height: 6.4mm !important;
     border-radius: 1.4mm !important;
   }
 
   body.printing-badges .avec-partner-sep {
-    height: 5mm !important;
+    height: 4.5mm !important;
   }
 }
